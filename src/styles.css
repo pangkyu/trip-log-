@@ -543,3 +543,12 @@ input[type="range"] {
 #guide .cap {
   margin-top: 6px;
 }
+
+footer {
+  font-size: 13px;
+  color: var(--soft);
+}
+footer a {
+  color: inherit;
+  text-underline-offset: 3px;
+}

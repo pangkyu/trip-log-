@@ -1,6 +1,6 @@
 import { devices, expect, test } from "@playwright/test";
 
-const HEIC_MESSAGE = "이 브라우저는 HEIC 사진을 열지 못해요. JPG로 바꿔서 올려주세요.";
+const HEIC_MESSAGE = "이 HEIC 사진을 열지 못했어요. JPG로 바꿔서 올려주세요.";
 const heicFile = { name: "IMG_0001.HEIC", mimeType: "image/heic", buffer: Buffer.from("not an image") };
 
 test.describe("on a phone", () => {

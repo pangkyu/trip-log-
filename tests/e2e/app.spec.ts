@@ -72,14 +72,6 @@ test("a new photo resets zoom and position and says the record is still a sample
   await expect(page.locator("#status")).toHaveText("사진을 바꿨어요. 이동 기록은 아직 예시입니다.");
 });
 
-test("a HEIC photo the browser cannot open shows the HEIC message", async ({ page }) => {
-  await page.goto("./");
-
-  await page.setInputFiles("#photo", { name: "IMG_0001.HEIC", mimeType: "image/heic", buffer: Buffer.from("not an image") });
-
-  await expect(page.locator("#status")).toHaveText("이 브라우저는 HEIC 사진을 열지 못해요. JPG로 바꿔서 올려주세요.");
-});
-
 test("an iPhone file goes through the worker", async ({ page }) => {
   await page.goto("./");
   const ios = [

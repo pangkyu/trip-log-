@@ -13,7 +13,8 @@ export const MSG = {
   noRoute: "그릴 경로가 없어요. 짧은 이동이면 300m 숨기기를 꺼 보세요.",
   noMovesOnDay: "이 날은 이동 기록이 없어요.",
   jsonHint: "Android, iPhone 모두 가능",
-  photoHint: "JPG, PNG, WebP",
+  photoHint: "JPG, PNG, HEIC",
+  convertingHeic: "HEIC 사진을 여는 중…",
   cleared: "저장된 기록을 지웠어요.",
   shareFailed: "공유받은 파일을 읽지 못했어요. '타임라인 JSON' 상자로 올려 주세요.",
   clearFailed:
