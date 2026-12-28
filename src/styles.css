@@ -262,3 +262,30 @@
           font-size: 18px;
         }
       
+/* 저장된 기록: 집 위치가 담긴 데이터이므로 지우기 버튼을 파일 상자 바로 아래에 눈에 띄게 둔다. */
+.records {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 8px 8px 12px;
+}
+#lastRecord {
+  margin: 0;
+  font-weight: 600;
+}
+#clear {
+  min-height: 44px;
+  border: 2px solid var(--pink);
+  border-radius: 8px;
+  background: none;
+  padding: 0 14px;
+  font-weight: 700;
+}
+#clear:hover {
+  background: var(--pink);
+  color: #2b0014;
+}

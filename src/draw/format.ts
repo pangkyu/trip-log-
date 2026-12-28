@@ -26,6 +26,12 @@ export function dur(ms: number): string {
   return hours ? hours + "시간 " + (minutes % 60) + "분" : minutes + "분";
 }
 
+/** "2026-03-14" → "2026. 3. 14" */
+export function shortDate(date: string): string {
+  const [y, m, n] = date.split("-").map(Number);
+  return y + ". " + m + ". " + n;
+}
+
 /** "2026-03-14" → "2026. 3. 14 토요일" */
 export function label(date: string): string {
   const [y, m, n] = date.split("-").map(Number);

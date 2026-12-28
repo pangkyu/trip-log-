@@ -1,5 +1,5 @@
 import { usedMoves, visiblePaths, type DrawOptions } from "../draw/draw";
-import { label } from "../draw/format";
+import { label, shortDate } from "../draw/format";
 import type { Day } from "../parser/timeline-parser";
 
 /** 화면 아래 상태 줄과 빈 상태에 쓰는 문구 */
@@ -14,7 +14,18 @@ export const MSG = {
   noMovesOnDay: "이 날은 이동 기록이 없어요.",
   jsonHint: "Android, iPhone 모두 가능",
   photoHint: "JPG, PNG, WebP",
+  cleared: "저장된 기록을 지웠어요.",
+  clearFailed:
+    "이 브라우저에서 저장된 기록을 지우지 못했어요. 브라우저 설정에서 이 사이트의 데이터를 지워 주세요.",
 } as const;
+
+export function lastRecordText(date: string): string {
+  return "마지막 기록: " + shortDate(date);
+}
+
+export function storedCount(count: number): string {
+  return "저장된 기록 " + count.toLocaleString() + "일";
+}
 
 export function noRecordOn(date: string): string {
   return label(date) + "에는 이동 기록이 없어요.";

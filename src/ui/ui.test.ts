@@ -3,7 +3,7 @@ import type { DrawOptions } from "../draw/draw";
 import type { Day } from "../parser/timeline-parser";
 import { isHeic } from "../photo/loadPhoto";
 import { dragPosition } from "./drag";
-import { dayStatus, MSG, noRecordOn, recordCount } from "./messages";
+import { dayStatus, lastRecordText, MSG, noRecordOn, recordCount, storedCount } from "./messages";
 
 const options: DrawOptions = {
   layout: "bar",
@@ -53,6 +53,11 @@ describe("messages", () => {
 
   it("explains a date without records", () => {
     expect(noRecordOn("2026-03-14")).toBe("2026. 3. 14 토요일에는 이동 기록이 없어요.");
+  });
+
+  it("shows the last saved date as YYYY. M. D and the saved day count", () => {
+    expect(lastRecordText("2026-03-04")).toBe("마지막 기록: 2026. 3. 4");
+    expect(storedCount(1234)).toBe("저장된 기록 1,234일");
   });
 });
 

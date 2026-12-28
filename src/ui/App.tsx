@@ -9,12 +9,15 @@ import { sampleTimeline } from "../sample/sampleTimeline";
 import { saveImage } from "../save/saveImage";
 import { DayPicker } from "./DayPicker";
 import { FileBox } from "./FileBox";
-import { dayStatus, MSG, noRecordOn, recordCount } from "./messages";
+import { indexedDbDayStore } from "../store/dayStore";
+import { dayStatus, MSG, noRecordOn, recordCount, storedCount } from "./messages";
 import { ModeChips } from "./ModeChips";
 import { PhotoControls } from "./PhotoControls";
+import { RecordBar } from "./RecordBar";
 import { Segmented } from "./Segmented";
 import { StampCanvas, type StampOptions } from "./StampCanvas";
 import { useFontsLoaded } from "./useFontsLoaded";
+import { useSavedRecords } from "./useSavedRecords";
 
 const INITIAL_OPTIONS: StampOptions = {
   layout: "bar",
@@ -85,6 +88,18 @@ export function App() {
     setOptions(next);
     announce(day, next);
   };
+  const showRecords = (list: Day[], index: number, hint: string) => {
+    setDays(list);
+    setSample(false);
+    latest.current = { ...latest.current, sample: false };
+    setJsonHint(hint);
+    setCur(index);
+    announce(list[index], latest.current.options, false);
+  };
+  // 저장된 기록을 읽기 전에 파일을 올렸다면 훅이 복원을 건너뛰고, 합친 결과가 화면에 나온다.
+  const records = useSavedRecords(indexedDbDayStore, (saved) =>
+    showRecords(saved, saved.length - 1, storedCount(saved.length)),
+  );
 
   const onJson = async (file: File) => {
     const request = ++jsonRequest.current;
@@ -94,13 +109,11 @@ export function App() {
       if (request !== jsonRequest.current) return;
       const loaded = withMoves(timeline.days);
       if (!loaded.length) throw new Error(MSG.noMoves);
-      const last = loaded.length - 1;
-      setDays(loaded);
-      setSample(false);
-      latest.current = { ...latest.current, sample: false };
-      setJsonHint(recordCount(timeline.source, loaded.length));
-      setCur(last);
-      announce(loaded[last], latest.current.options, false);
+      const merged = await records.merge(loaded);
+      if (request !== jsonRequest.current) return;
+      const newest = loaded[loaded.length - 1].date;
+      const index = Math.max(0, merged.findIndex((d) => d.date === newest));
+      showRecords(merged, index, recordCount(timeline.source, loaded.length));
     } catch (error: unknown) {
       if (request === jsonRequest.current) setStatus(messageOf(error, MSG.noMoves));
     }
@@ -117,6 +130,17 @@ export function App() {
     } catch (error: unknown) {
       if (request === photoRequest.current) setStatus(messageOf(error, PHOTO_FAILED));
     }
+  };
+  const onClear = async () => {
+    jsonRequest.current++; // 읽는 중인 파일이 있으면 지운 뒤에 다시 나타나지 않게 한다.
+    const cleared = await records.clear();
+    const list = sampleDays();
+    setDays(list);
+    setCur(list.length - 1);
+    setSample(true);
+    latest.current = { ...latest.current, sample: true };
+    setJsonHint(MSG.jsonHint);
+    setStatus(cleared ? MSG.cleared : MSG.clearFailed);
   };
   const onSave = async () => {
     const canvas = canvasRef.current;
@@ -169,6 +193,9 @@ export function App() {
             onFile={onPhoto}
           />
         </div>
+        {records.stored && !sample && (
+          <RecordBar lastDate={days[days.length - 1].date} onClear={onClear} />
+        )}
         <DayPicker days={days} cur={cur} off={options.off} onGo={go} onDate={pickDate} />
         <fieldset>
           <legend>거리에 넣을 이동 수단</legend>
