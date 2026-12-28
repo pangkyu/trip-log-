@@ -9,6 +9,7 @@ import { loadPhoto, PHOTO_FAILED } from "../photo/loadPhoto";
 import { samplePhoto } from "../sample/samplePhoto";
 import { sampleTimeline } from "../sample/sampleTimeline";
 import { saveImage } from "../save/saveImage";
+import { useSharedFile } from "../share/useSharedFile";
 import { DayPicker } from "./DayPicker";
 import { FileBox } from "./FileBox";
 import { indexedDbDayStore } from "../store/dayStore";
@@ -121,6 +122,8 @@ export function App() {
       if (request === jsonRequest.current) setStatus(messageOf(error, MSG.noMoves));
     }
   };
+  // Android 공유 시트로 받은 파일은 파일 상자로 올린 것과 똑같이 처리한다.
+  useSharedFile(onJson, () => setStatus(MSG.shareFailed));
   const onPhoto = async (file: File) => {
     const request = ++photoRequest.current;
     try {

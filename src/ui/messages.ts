@@ -15,6 +15,7 @@ export const MSG = {
   jsonHint: "Android, iPhone 모두 가능",
   photoHint: "JPG, PNG, WebP",
   cleared: "저장된 기록을 지웠어요.",
+  shareFailed: "공유받은 파일을 읽지 못했어요. '타임라인 JSON' 상자로 올려 주세요.",
   clearFailed:
     "이 브라우저에서 저장된 기록을 지우지 못했어요. 브라우저 설정에서 이 사이트의 데이터를 지워 주세요.",
 } as const;
