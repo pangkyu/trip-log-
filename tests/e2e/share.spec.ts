@@ -38,7 +38,7 @@ async function share(page: Page, file: { name: string; text: string } | null): P
 }
 
 test("a file shared to the app is handled on the device and loaded like an upload", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("./");
   await waitForServiceWorker(page);
   const shareResponse = page.waitForResponse((r) => r.url().endsWith("/share-target"));
 
@@ -57,7 +57,7 @@ test("a file shared to the app is handled on the device and loaded like an uploa
 });
 
 test("a share without a file shows a message instead of failing silently", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("./");
   await waitForServiceWorker(page);
 
   await share(page, null);
@@ -69,7 +69,7 @@ test("a share without a file shows a message instead of failing silently", async
 });
 
 test("a shared old Takeout file shows the same guide as an upload", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("./");
   await waitForServiceWorker(page);
 
   await share(page, { name: "old.json", text: JSON.stringify({ timelineObjects: [] }) });
@@ -78,7 +78,7 @@ test("a shared old Takeout file shows the same guide as an upload", async ({ pag
 });
 
 test("Chrome sees the app as installable, so it can appear in the share sheet", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("./");
   await waitForServiceWorker(page);
   const cdp = await page.context().newCDPSession(page);
 

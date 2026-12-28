@@ -5,7 +5,7 @@ import { makePhoto, setDate, setRange, uploadJson, uploadPhoto } from "./helpers
 const WEB_FONT_HOSTS = new Set(["fonts.googleapis.com", "fonts.gstatic.com"]);
 
 test("upload JSON, pick a date, add a photo and save", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("./");
 
   await uploadJson(page, jsonFile(), /Android 기록 3일/);
   await expect(page.locator("#date")).toHaveValue("2026-03-14");
@@ -20,7 +20,7 @@ test("upload JSON, pick a date, add a photo and save", async ({ page }) => {
 });
 
 test("prev/next buttons and monthly bars move between days", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("./");
   await uploadJson(page, jsonFile(), /Android 기록 3일/);
 
   await page.click("#prev");
@@ -32,7 +32,7 @@ test("prev/next buttons and monthly bars move between days", async ({ page }) =>
 });
 
 test("a date without records keeps the current day and says so", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("./");
   await uploadJson(page, jsonFile(), /Android 기록 3일/);
 
   await setDate(page, "2026-03-01");
@@ -42,7 +42,7 @@ test("a date without records keeps the current day and says so", async ({ page }
 });
 
 test("the worker reports an old Takeout file with a guide message", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("./");
 
   await page.setInputFiles("#json", jsonFile({ timelineObjects: [] }, "old.json"));
 
@@ -50,7 +50,7 @@ test("the worker reports an old Takeout file with a guide message", async ({ pag
 });
 
 test("the worker reports a truncated JSON file", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("./");
   const truncated = JSON.stringify({ semanticSegments: [{ startTime: "x" }] }).slice(0, 20);
 
   await page.setInputFiles("#json", { name: "cut.json", mimeType: "application/json", buffer: Buffer.from(truncated) });
@@ -61,7 +61,7 @@ test("the worker reports a truncated JSON file", async ({ page }) => {
 });
 
 test("a new photo resets zoom and position and says the record is still a sample", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("./");
   await setRange(page, "zoom", 2);
   await setRange(page, "px", 0.1);
 
@@ -73,7 +73,7 @@ test("a new photo resets zoom and position and says the record is still a sample
 });
 
 test("a HEIC photo the browser cannot open shows the HEIC message", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("./");
 
   await page.setInputFiles("#photo", { name: "IMG_0001.HEIC", mimeType: "image/heic", buffer: Buffer.from("not an image") });
 
@@ -81,7 +81,7 @@ test("a HEIC photo the browser cannot open shows the HEIC message", async ({ pag
 });
 
 test("an iPhone file goes through the worker", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("./");
   const ios = [
     {
       startTime: "2026-03-14T10:00:00.000+09:00",
@@ -101,7 +101,7 @@ test("an iPhone file goes through the worker", async ({ page }) => {
 });
 
 test("toggling hiding and modes updates the status line", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("./");
   // 300m 안에서 끝나는 짧은 산책: 숨기기를 켜면 그릴 경로가 남지 않는다.
   const json = {
     semanticSegments: [
@@ -134,7 +134,7 @@ test.describe("at 360px wide", () => {
   test.use({ viewport: { width: 360, height: 740 } });
 
   test("there is no horizontal scroll", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("./");
     await uploadJson(page, jsonFile(), /Android 기록 3일/);
 
     for (const ratio of ["4:5", "9:16", "원본"]) {
@@ -150,7 +150,7 @@ test.describe("at 360px wide", () => {
 
 test("no request leaves the browser after upload, except web fonts", async ({ page, baseURL }) => {
   const outside: string[] = [];
-  await page.goto("/");
+  await page.goto("./");
   page.on("request", (request) => {
     const url = new URL(request.url());
     const local = baseURL && request.url().startsWith(baseURL);

@@ -9,7 +9,7 @@ const IPHONE_UA =
 
 test.describe("on a PC", () => {
   test("tells the user to export from the phone and lets them switch tabs", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("./");
 
     const guide = page.locator("#guide");
     await expect(guide).toBeVisible();
@@ -30,7 +30,7 @@ test.describe("on a PC", () => {
   });
 
   test("arrow keys move between tabs and wrap around", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("./");
     await page.focus("#tab-android");
 
     await page.keyboard.press("ArrowRight");
@@ -47,7 +47,7 @@ test.describe("on a PC", () => {
   });
 
   test("each tab controls its own step list", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("./");
 
     for (const phone of ["android", "ios"]) {
       await expect(page.locator(`#tab-${phone}`)).toHaveAttribute("aria-controls", `steps-${phone}`);
@@ -60,7 +60,7 @@ test.describe("on an Android phone", () => {
   test.use({ userAgent: ANDROID_UA });
 
   test("opens the Android tab first without the PC notice", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("./");
 
     await expect(page.locator("#tab-android")).toHaveAttribute("aria-selected", "true");
     await expect(page.locator("#steps-android")).toContainText("설정 앱");
@@ -73,7 +73,7 @@ test.describe("on an iPhone at 360px", () => {
   test.use({ userAgent: IPHONE_UA, viewport: { width: 360, height: 740 } });
 
   test("opens the iPhone tab first and has no horizontal scroll", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("./");
 
     await expect(page.locator("#tab-ios")).toHaveAttribute("aria-selected", "true");
     await expect(page.locator("#steps-ios")).toContainText('버전에 따라 "개인 콘텐츠"');
@@ -86,7 +86,7 @@ test.describe("on an iPhone at 360px", () => {
 });
 
 test("the guide shows only while there are no saved records", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("./");
   await expect(page.locator("#guide")).toBeVisible();
 
   await uploadJson(page, jsonFile(), /Android 기록 3일/);
@@ -107,7 +107,7 @@ test("the guide still shows when storage is blocked", async ({ page }) => {
     };
   });
 
-  await page.goto("/");
+  await page.goto("./");
 
   await expect(page.locator("#guide")).toBeVisible();
 });

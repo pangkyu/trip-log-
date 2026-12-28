@@ -30,7 +30,7 @@ async function expectFirstScreen(page: Page) {
 }
 
 test("records survive a reload, and a photo alone is enough to make the image", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("./");
   await uploadJson(page, jsonFile(), /Android 기록 3일/);
   await expect(page.locator("#lastRecord")).toHaveText("마지막 기록: 2026. 3. 14");
 
@@ -48,7 +48,7 @@ test("records survive a reload, and a photo alone is enough to make the image", 
 });
 
 test("uploading again merges by date", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("./");
   await uploadJson(page, jsonFile(), /Android 기록 3일/);
 
   await uploadJson(page, secondFile(), /Android 기록 2일/);
@@ -64,7 +64,7 @@ test("uploading again merges by date", async ({ page }) => {
 });
 
 test("clearing saved records goes back to the first screen and stays cleared", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("./");
   await uploadJson(page, jsonFile(), /Android 기록 3일/);
 
   await page.click("#clear");
@@ -76,7 +76,7 @@ test("clearing saved records goes back to the first screen and stays cleared", a
 });
 
 test("when clearing fails, the app says so instead of claiming the records are gone", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("./");
   await uploadJson(page, jsonFile(), /Android 기록 3일/);
   await expect(page.locator("#lastRecord")).toHaveText("마지막 기록: 2026. 3. 14");
   await page.evaluate(() => {
@@ -97,7 +97,7 @@ test("when clearing fails, the app says so instead of claiming the records are g
 test("when the browser has wiped storage, the first screen shows without errors", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  await page.goto("/");
+  await page.goto("./");
   await uploadJson(page, jsonFile(), /Android 기록 3일/);
   await page.evaluate(
     () =>
@@ -123,7 +123,7 @@ test("when storage is blocked, the app still works without errors", async ({ pag
       throw new DOMException("blocked for the test", "SecurityError");
     };
   });
-  await page.goto("/");
+  await page.goto("./");
   await expectFirstScreen(page);
 
   await uploadJson(page, jsonFile(), /Android 기록 3일/);
