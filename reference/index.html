@@ -1,0 +1,1359 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <title>하루 이동 스탬프</title>
+    <meta
+      name="claude:search"
+      content="구글 지도 타임라인 JSON과 사진을 올리면 하루 이동 거리(km)와 경로를 사진 위에 얹어 주는 도구. 날짜, 이동 수단, 배치, 비율을 고르고 이미지로 저장한다. 도로 표지판 파란색 화면에 사진 미리보기가 크게 보인다. 러닝 앱 기록 사진, 이동 기록 오버레이, timeline photo stamp."
+    />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap"
+    />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: light-dark(#0b53b8, #082c63);
+        --panel: light-dark(#fff, #0d1a30);
+        --ink: light-dark(#0d1b33, #eef4ff);
+        --soft: light-dark(#52617a, #a9b8d3);
+        --line: light-dark(#c9d3e3, #2f4468);
+        --pink: #ff5c9e;
+        --pick: light-dark(#0b53b8, #8ab8ff);
+        --on: light-dark(#fff, #081a36);
+      }
+      :root[data-theme="light"] {
+        color-scheme: light;
+      }
+      :root[data-theme="dark"] {
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: #fff;
+        font:
+          16px/1.55 "IBM Plex Sans KR",
+          system-ui,
+          sans-serif;
+        overflow-x: clip;
+        word-break: keep-all;
+      }
+      button,
+      input {
+        font: inherit;
+        color: inherit;
+      }
+      button,
+      label {
+        cursor: pointer;
+      }
+      :focus-visible,
+      .file:focus-within,
+      .seg label:focus-within,
+      .chips label:focus-within {
+        outline: 3px solid var(--pink);
+        outline-offset: 2px;
+      }
+      main {
+        max-width: 1180px;
+        margin: auto;
+        padding: clamp(20px, 3vw, 40px) max(16px, 3vw) 40px;
+        display: grid;
+        gap: 20px 32px;
+        grid-template-columns: minmax(0, 1fr);
+      }
+      @media (min-width: 680px) {
+        main {
+          grid-template-columns: minmax(0, 1.15fr) minmax(290px, 1fr);
+          align-items: start;
+        }
+        header {
+          grid-column: 1/-1;
+        }
+        #stage {
+          position: sticky;
+          top: 20px;
+        }
+      }
+      h1 {
+        font-size: clamp(32px, 5vw, 46px);
+        line-height: 1.05;
+        margin: 0 0 8px;
+        letter-spacing: -0.03em;
+      }
+      header p {
+        margin: 0;
+        max-width: 62ch;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          transition: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>하루 이동 스탬프</h1>
+        <p>
+          타임라인 JSON과 사진을 올리면 그날 이동한 거리와 경로를 사진에 얹어
+          드려요. 파일은 서버로 보내지 않고 이 브라우저 안에서만 처리합니다.
+        </p>
+      </header>
+
+      <style>
+        #stage canvas {
+          display: block;
+          max-width: 100%;
+          max-height: 78vh;
+          margin: auto;
+          border-radius: 6px;
+          box-shadow: 0 14px 40px #0005;
+        }
+        #stage p {
+          margin: 10px 0 0;
+          font-size: 14px;
+          text-align: center;
+        }
+      </style>
+      <section id="stage" aria-label="미리보기">
+        <canvas id="cv" width="1080" height="1350" role="img"></canvas>
+        <p id="status" role="status">
+          예시 기록과 예시 그림입니다. 파일을 올리면 바뀌어요.
+        </p>
+      </section>
+
+      <style>
+        #panel {
+          background: var(--panel);
+          color: var(--ink);
+          border-radius: 10px;
+          padding: 20px;
+          display: grid;
+          gap: 20px;
+        }
+        .files {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 10px;
+        }
+        .file {
+          border: 2px dashed var(--line);
+          border-radius: 8px;
+          padding: 12px;
+          position: relative;
+          min-height: 84px;
+        }
+        .file:hover,
+        .file.over {
+          border-color: var(--pick);
+        }
+        .file b,
+        .file span {
+          display: block;
+        }
+        .file span {
+          font-size: 13px;
+          color: var(--soft);
+          overflow-wrap: anywhere;
+        }
+        .file input {
+          position: absolute;
+          inset: 0;
+          width: 100%;
+          height: 100%;
+          opacity: 0;
+          cursor: pointer;
+        }
+        fieldset {
+          border: 0;
+          margin: 0;
+          padding: 0;
+        }
+        legend,
+        .lab {
+          font-weight: 600;
+          padding: 0;
+          margin-bottom: 6px;
+          display: block;
+        }
+        .day {
+          display: grid;
+          grid-template-columns: 44px 1fr 44px;
+          gap: 8px;
+        }
+        .day > *,
+        #title {
+          height: 44px;
+          border: 1px solid var(--line);
+          border-radius: 8px;
+          background: none;
+          padding: 0 10px;
+          width: 100%;
+        }
+        button:disabled {
+          opacity: 0.35;
+          cursor: default;
+        }
+        #bars {
+          display: flex;
+          align-items: flex-end;
+          gap: 2px;
+          height: 72px;
+          margin-top: 10px;
+        }
+        #bars button {
+          flex: 1;
+          height: 100%;
+          border: 0;
+          background: none;
+          padding: 0;
+          display: flex;
+          align-items: flex-end;
+        }
+        #bars i {
+          width: 100%;
+          min-height: 2px;
+          background: var(--line);
+          border-radius: 2px 2px 0 0;
+        }
+        #bars button:hover i {
+          background: var(--soft);
+        }
+        #bars [aria-pressed="true"] i {
+          background: var(--pink);
+        }
+        .cap {
+          font-size: 13px;
+          color: var(--soft);
+          margin: 4px 0 0;
+        }
+        .seg,
+        .chips {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 6px;
+        }
+        .seg label,
+        .chips label {
+          border: 1px solid var(--line);
+          border-radius: 8px;
+          min-height: 44px;
+          padding: 0 13px;
+          display: flex;
+          align-items: center;
+          position: relative;
+        }
+        .seg input,
+        .chips input {
+          position: absolute;
+          opacity: 0;
+          inset: 0;
+        }
+        .seg label:has(:checked),
+        .chips label:has(:checked) {
+          background: var(--pick);
+          border-color: var(--pick);
+          color: var(--on);
+        }
+        .row {
+          display: grid;
+          grid-template-columns: 5.5em 1fr;
+          align-items: center;
+          min-height: 44px;
+        }
+        input[type="range"] {
+          width: 100%;
+          accent-color: var(--pink);
+        }
+        .chk {
+          display: flex;
+          gap: 10px;
+          align-items: center;
+          min-height: 44px;
+        }
+        .chk input {
+          width: 20px;
+          height: 20px;
+          accent-color: var(--pink);
+          flex: none;
+        }
+        #save {
+          height: 54px;
+          border: 0;
+          border-radius: 8px;
+          background: var(--pink);
+          color: #2b0014;
+          font-weight: 700;
+          font-size: 18px;
+        }
+      </style>
+      <section id="panel" aria-label="편집">
+        <div class="files">
+          <label class="file"
+            ><b>타임라인 JSON</b
+            ><span id="jname">Android, iPhone 모두 가능</span
+            ><input
+              type="file"
+              id="json"
+              accept=".json,application/json" /></label
+          ><label class="file"
+            ><b>사진</b><span id="pname">JPG, PNG, WebP</span
+            ><input type="file" id="photo" accept="image/*"
+          /></label>
+        </div>
+        <div>
+          <label class="lab" for="date">날짜</label>
+          <div class="day">
+            <button id="prev" aria-label="기록이 있는 이전 날">←</button
+            ><input type="date" id="date" /><button
+              id="next"
+              aria-label="기록이 있는 다음 날"
+            >
+              →
+            </button>
+          </div>
+          <div id="bars"></div>
+          <p class="cap" id="barcap"></p>
+        </div>
+        <fieldset>
+          <legend>거리에 넣을 이동 수단</legend>
+          <div class="chips" id="modes"></div>
+        </fieldset>
+        <fieldset>
+          <legend>배치</legend>
+          <div class="seg" id="layout"></div>
+        </fieldset>
+        <fieldset>
+          <legend>비율</legend>
+          <div class="seg" id="ratio"></div>
+        </fieldset>
+        <div>
+          <label class="lab" for="title">문구 (선택)</label
+          ><input
+            id="title"
+            maxlength="24"
+            placeholder="예: 비 오는 날의 산책"
+          />
+        </div>
+        <fieldset>
+          <legend>사진 위치와 밝기</legend>
+          <label class="row"
+            >확대<input
+              type="range"
+              id="zoom"
+              min="1"
+              max="3"
+              step=".01"
+              value="1" /></label
+          ><label class="row"
+            >가로<input
+              type="range"
+              id="px"
+              min="0"
+              max="1"
+              step=".01"
+              value=".5" /></label
+          ><label class="row"
+            >세로<input
+              type="range"
+              id="py"
+              min="0"
+              max="1"
+              step=".01"
+              value=".5" /></label
+          ><label class="row"
+            >어둡게<input
+              type="range"
+              id="shade"
+              min="0"
+              max="1"
+              step=".01"
+              value=".65"
+          /></label>
+        </fieldset>
+        <label class="chk"
+          ><input type="checkbox" id="hide" checked /><span
+            >출발지·도착지 주변 300m 경로 숨기기</span
+          ></label
+        >
+        <button id="save">이미지 저장</button>
+      </section>
+    </main>
+
+    <script id="parser">
+      /* timeline-parser.ts 를 컴파일한 코드. 아래 화면 코드와 Web Worker가 함께 쓴다. */
+      /**
+       * Google 지도 타임라인 내보내기(Android Timeline.json / iPhone location-history.json)를
+       * 하루 단위 이동 기록으로 정규화한다. 의존성이 없고 DOM도 쓰지 않으므로 Web Worker에서 그대로 돌릴 수 있다.
+       */
+      class TimelineFormatError extends Error {}
+      const DAY_MS = 86_400_000;
+      const MIN_MS = 60_000;
+      const MODES = {
+        WALKING: "walk",
+        ON_FOOT: "walk",
+        HIKING: "walk",
+        RUNNING: "run",
+        CYCLING: "bike",
+        ON_BICYCLE: "bike",
+        IN_PASSENGER_VEHICLE: "car",
+        IN_VEHICLE: "car",
+        IN_ROAD_VEHICLE: "car",
+        IN_TAXI: "car",
+        MOTORCYCLING: "car",
+        IN_BUS: "transit",
+        IN_TRAIN: "transit",
+        IN_SUBWAY: "transit",
+        IN_TRAM: "transit",
+        IN_FERRY: "transit",
+        IN_RAIL_VEHICLE: "transit",
+        IN_CABLECAR: "transit",
+        IN_FUNICULAR: "transit",
+        IN_GONDOLA_LIFT: "transit",
+        FLYING: "flight",
+      };
+      /** Android 'IN_BUS'와 iPhone 'in bus'를 같은 값으로 취급한다. */
+      function toMode(type) {
+        return (
+          MODES[
+            String(type ?? "")
+              .trim()
+              .toUpperCase()
+              .replace(/[\s-]+/g, "_")
+          ] ?? "other"
+        );
+      }
+      /** "37.1°, 127.1°" / "geo:37.1,127.1" / { latLng } 를 모두 받는다. */
+      function toPoint(value) {
+        const text = typeof value === "string" ? value : value?.latLng;
+        if (typeof text !== "string") return null;
+        const m = text.match(/-?\d+(?:\.\d+)?/g);
+        if (!m || m.length < 2) return null;
+        const lat = Number(m[0]),
+          lng = Number(m[1]);
+        return Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? [lat, lng] : null;
+      }
+      function haversine(a, b) {
+        const rad = Math.PI / 180;
+        const s1 = Math.sin(((b[0] - a[0]) * rad) / 2);
+        const s2 = Math.sin(((b[1] - a[1]) * rad) / 2);
+        const h =
+          s1 * s1 + Math.cos(a[0] * rad) * Math.cos(b[0] * rad) * s2 * s2;
+        return 2 * 6_371_000 * Math.asin(Math.min(1, Math.sqrt(h)));
+      }
+      function pathLength(path) {
+        let sum = 0;
+        for (let i = 1; i < path.length; i++)
+          sum += haversine(path[i - 1], path[i]);
+        return sum;
+      }
+      /** iPhone은 숫자를 문자열로 줄 수 있다. */
+      function toNumber(value) {
+        if (value === null || value === undefined || value === "") return null;
+        const n = Number(value);
+        return Number.isFinite(n) ? n : null;
+      }
+      /** 정렬된 배열에서 key(x) >= target 인 첫 위치 */
+      function lowerBound(list, target, key) {
+        let lo = 0,
+          hi = list.length;
+        while (lo < hi) {
+          const mid = (lo + hi) >> 1;
+          if (key(list[mid]) < target) lo = mid + 1;
+          else hi = mid;
+        }
+        return lo;
+      }
+      function stringOffset(iso) {
+        const m = /([+-])(\d{2}):?(\d{2})$/.exec(iso);
+        return m
+          ? (m[1] === "-" ? -1 : 1) * (Number(m[2]) * 60 + Number(m[3]))
+          : null;
+      }
+      /**
+       * 어느 날짜에 속하는지는 현지 시각으로 정해야 한다.
+       * 오프셋이 없는(Z로 끝나는) 세그먼트는 시간상 가장 가까운 세그먼트의 오프셋을 빌려 쓴다.
+       */
+      function makeOffsetLookup(segments) {
+        const byField = [];
+        const byString = [];
+        for (const s of segments) {
+          const t = Date.parse(s?.startTime);
+          if (Number.isNaN(t)) continue;
+          const field = toNumber(s.startTimeTimezoneUtcOffsetMinutes);
+          if (field !== null) byField.push({ t, off: field });
+          const str = stringOffset(s.startTime);
+          if (str !== null) byString.push({ t, off: str });
+        }
+        const known = byField.length ? byField : byString;
+        known.sort((a, b) => a.t - b.t);
+        return (ms) => {
+          if (!known.length) return -new Date(ms).getTimezoneOffset();
+          const i = lowerBound(known, ms, (k) => k.t);
+          const before = known[i - 1],
+            after = known[i];
+          if (!before) return after.off;
+          if (!after) return before.off;
+          return ms - before.t <= after.t - ms ? before.off : after.off;
+        };
+      }
+      function getSegments(json) {
+        if (Array.isArray(json)) return { source: "ios", segments: json };
+        if (Array.isArray(json?.semanticSegments))
+          return { source: "android", segments: json.semanticSegments };
+        if (
+          Array.isArray(json?.locations) ||
+          Array.isArray(json?.timelineObjects)
+        ) {
+          throw new TimelineFormatError(
+            '예전 Takeout 형식입니다. 폰에서 "타임라인 데이터 내보내기"로 받은 파일을 올려주세요.',
+          );
+        }
+        throw new TimelineFormatError(
+          "타임라인 파일이 아닌 것 같습니다. Timeline.json 또는 location-history.json을 올려주세요.",
+        );
+      }
+      function parseTimeline(json) {
+        const { source, segments } = getSegments(json);
+        const offsetAt = makeOffsetLookup(segments);
+        // 1) 경로 좌표를 먼저 모은다. iPhone은 경로가 배열 뒤쪽에 몰려 있어 순서를 믿을 수 없다.
+        const points = [];
+        for (const s of segments) {
+          if (!Array.isArray(s?.timelinePath)) continue;
+          const base = Date.parse(s.startTime);
+          for (const raw of s.timelinePath) {
+            const p = toPoint(raw?.point);
+            const minutes = toNumber(raw?.durationMinutesOffsetFromStartTime);
+            const t = raw?.time
+              ? Date.parse(raw.time)
+              : minutes === null
+                ? NaN
+                : base + minutes * MIN_MS;
+            if (p && !Number.isNaN(t)) points.push({ t, p });
+          }
+        }
+        points.sort((a, b) => a.t - b.t);
+        const days = new Map();
+        const dayOf = (localMs) => {
+          const date = new Date(localMs).toISOString().slice(0, 10);
+          let day = days.get(date);
+          if (!day) days.set(date, (day = { moves: [], places: new Set() }));
+          return day;
+        };
+        /** [start, end)를 현지 자정 기준으로 나눠 콜백을 부른다. */
+        const splitByDay = (start, end, fn) => {
+          const off = offsetAt(start) * MIN_MS;
+          let from = start;
+          do {
+            const local = from + off;
+            const midnight = (Math.floor(local / DAY_MS) + 1) * DAY_MS - off;
+            const to = Math.min(end, midnight);
+            fn(from, to, local);
+            from = to;
+          } while (from < end);
+        };
+        // 2) 이동과 방문을 날짜별로 나눈다.
+        for (const s of segments) {
+          const start = Date.parse(s?.startTime),
+            end = Date.parse(s?.endTime);
+          if (Number.isNaN(start) || Number.isNaN(end) || end < start) continue;
+          if (s.activity) {
+            const first = toPoint(s.activity.start),
+              last = toPoint(s.activity.end);
+            const pieces = [];
+            splitByDay(start, end, (from, to, localMs) => {
+              const path = [];
+              if (from === start && first) path.push(first);
+              for (
+                let i = lowerBound(points, from, (x) => x.t);
+                i < points.length && points[i].t <= to;
+                i++
+              )
+                path.push(points[i].p);
+              if (to === end && last) path.push(last);
+              pieces.push({ from, to, localMs, path });
+            });
+            const total = toNumber(s.activity.distanceMeters);
+            for (const { from, to, localMs, path } of pieces) {
+              // 자정을 넘긴 이동은 거리를 시간 비율로 나눈다.
+              const share = end > start ? (to - from) / (end - start) : 1;
+              dayOf(localMs).moves.push({
+                mode: toMode(s.activity.topCandidate?.type),
+                start: from,
+                end: to,
+                path,
+                meters: total === null ? pathLength(path) : total * share,
+              });
+            }
+          } else if (s.visit) {
+            // 하위 장소(백화점 안의 매장 등)는 중복이라 세지 않는다.
+            if ((toNumber(s.visit.hierarchyLevel) ?? 0) > 0) continue;
+            const c = s.visit.topCandidate;
+            const at = toPoint(c?.placeLocation);
+            const key = c?.placeId ?? c?.placeID ?? at?.join() ?? String(start);
+            splitByDay(start, end, (_from, _to, localMs) =>
+              dayOf(localMs).places.add(key),
+            );
+          }
+        }
+        // 3) 이동 기록 없이 경로만 있는 날은 좌표로 거리를 추정한다.
+        const loose = new Map();
+        for (const pt of points) {
+          const date = new Date(pt.t + offsetAt(pt.t) * MIN_MS)
+            .toISOString()
+            .slice(0, 10);
+          if (days.get(date)?.moves.length) continue;
+          const list = loose.get(date);
+          if (list) list.push(pt);
+          else loose.set(date, [pt]);
+        }
+        for (const [date, list] of loose) {
+          // 제자리 GPS 흔들림이 거리로 쌓이지 않도록 30m 미만 이동은 버린다.
+          const kept = list.filter(
+            ((prev) => (x) => {
+              if (prev && haversine(prev, x.p) < 30) return false;
+              prev = x.p;
+              return true;
+            })(null),
+          );
+          if (kept.length < 2) continue;
+          const path = kept.map((x) => x.p);
+          dayOf(Date.parse(date)).moves.push({
+            mode: "other",
+            start: kept[0].t,
+            end: kept[kept.length - 1].t,
+            path,
+            meters: pathLength(path),
+          });
+        }
+        return {
+          source,
+          days: [...days]
+            .map(([date, d]) => ({
+              date,
+              places: d.places.size,
+              moves: d.moves.sort((a, b) => a.start - b.start),
+            }))
+            .sort((a, b) => (a.date < b.date ? -1 : 1)),
+        };
+      }
+      /**
+       * 집·숙소가 드러나지 않도록 그날의 첫 지점과 마지막 지점 주변 좌표를 지운다.
+       * 일부 이동만 그릴 때는 dayPaths에 그날 전체 경로를 넘겨야 집 위치를 제대로 찾는다.
+       * 가운데가 지워지면 선이 이어지지 않게 여러 조각으로 나눈다.
+       */
+      function hideEnds(paths, radius, dayPaths = paths) {
+        const all = paths.filter((p) => p.length);
+        if (!all.length || radius <= 0) return all;
+        const whole = dayPaths.filter((p) => p.length);
+        const lastPath = whole[whole.length - 1];
+        const ends = [whole[0][0], lastPath[lastPath.length - 1]];
+        const out = [];
+        for (const path of all) {
+          let run = [];
+          for (const p of path) {
+            if (ends.some((e) => haversine(e, p) < radius)) {
+              if (run.length > 1) out.push(run);
+              run = [];
+            } else run.push(p);
+          }
+          if (run.length > 1) out.push(run);
+        }
+        return out;
+      }
+    </script>
+    <script>
+      {
+        const $ = (id) => document.getElementById(id),
+          cv = $("cv"),
+          g = cv.getContext("2d");
+        const MODE = {
+          walk: "걷기",
+          run: "달리기",
+          bike: "자전거",
+          car: "자동차",
+          transit: "대중교통",
+          flight: "비행기",
+          other: "기타",
+        };
+        const LAYOUT = { bar: "하단 바", route: "경로 크게", number: "숫자만" },
+          RATIO = {
+            "4:5": [1080, 1350],
+            "1:1": [1080, 1080],
+            "9:16": [1080, 1920],
+            원본: null,
+          };
+        const st = {
+          layout: "bar",
+          ratio: "4:5",
+          off: [],
+          title: "",
+          zoom: 1,
+          px: 0.5,
+          py: 0.5,
+          shade: 0.65,
+          hide: true,
+        };
+        let days = [],
+          cur = 0,
+          photo = samplePhoto(),
+          sample = true;
+
+        /* ---------- 예시: 실제 파일과 같은 형식으로 만들어 파서를 그대로 통과시킨다 ---------- */
+        function sampleTimeline() {
+          const seg = [],
+            now = new Date(),
+            iso = (t) => new Date(t).toISOString();
+          let r = 7;
+          const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
+          for (let d = 24; d >= 1; d--) {
+            const base = new Date(
+              now.getFullYear(),
+              now.getMonth(),
+              now.getDate() - d,
+              9,
+            ).getTime();
+            let at = base,
+              lat = 37.52,
+              lng = 126.99,
+              a = rnd() * 6;
+            for (const [type, kmh, min] of [
+              ["WALKING", 4.6, 20 + rnd() * 70],
+              ["IN_SUBWAY", 32, 8 + rnd() * 22],
+              ["CYCLING", 14, rnd() * 50],
+              ["WALKING", 4.6, 25 + rnd() * 60],
+            ]) {
+              const n = Math.max(4, Math.round(min / 2)),
+                pts = [],
+                km = (kmh * min) / 60,
+                s = [lat, lng];
+              for (let i = 0; i < n; i++) {
+                a += Math.sin(i * 0.6 + d) * 0.38 + (rnd() - 0.5) * 0.5;
+                lat += (Math.cos(a) * km) / n / 111;
+                lng += (Math.sin(a) * km) / n / 88;
+                pts.push({
+                  point: lat + "°, " + lng + "°",
+                  time: iso(at + ((i + 1) / (n + 1)) * min * 6e4),
+                });
+              }
+              const end = at + min * 6e4,
+                off = -new Date(at).getTimezoneOffset();
+              seg.push(
+                { startTime: iso(at), endTime: iso(end), timelinePath: pts },
+                {
+                  startTime: iso(at),
+                  endTime: iso(end),
+                  startTimeTimezoneUtcOffsetMinutes: off,
+                  activity: {
+                    start: { latLng: s.join("°, ") + "°" },
+                    end: { latLng: lat + "°, " + lng + "°" },
+                    distanceMeters: km * 1000,
+                    topCandidate: { type },
+                  },
+                },
+              );
+              at = end + (40 + rnd() * 50) * 6e4;
+              seg.push({
+                startTime: iso(end),
+                endTime: iso(at),
+                startTimeTimezoneUtcOffsetMinutes: off,
+                visit: {
+                  hierarchyLevel: 0,
+                  topCandidate: { placeId: "p" + Math.floor(rnd() * 9) },
+                },
+              });
+            }
+          }
+          return { semanticSegments: seg };
+        }
+        function samplePhoto() {
+          const c = document.createElement("canvas");
+          c.width = 1200;
+          c.height = 1500;
+          const x = c.getContext("2d");
+          const grad = (y0, y1, a, b) => {
+            const q = x.createLinearGradient(0, y0, 0, y1);
+            q.addColorStop(0, a);
+            q.addColorStop(1, b);
+            return q;
+          };
+          x.fillStyle = grad(0, 850, "#4b7fc4", "#ffc9a3");
+          x.fillRect(0, 0, 1200, 850);
+          x.fillStyle = "#fff1d6";
+          x.beginPath();
+          x.arc(820, 600, 74, 0, 7);
+          x.fill();
+          const hill = (y, h, f, k) => {
+            x.fillStyle = f;
+            x.beginPath();
+            x.moveTo(0, 870);
+            for (let i = 0; i <= 1200; i += 10)
+              x.lineTo(
+                i,
+                y - h * (Math.sin(i / k) + 0.5 * Math.sin((i / k) * 2.3 + 1)),
+              );
+            x.lineTo(1200, 870);
+            x.fill();
+          };
+          hill(690, 70, "#a48fb4", 210);
+          hill(760, 55, "#6f6d9c", 150);
+          hill(825, 30, "#41507f", 95);
+          x.fillStyle = grad(850, 1500, "#e9b3a0", "#24497f");
+          x.fillRect(0, 850, 1200, 650);
+          x.fillStyle = "#fff1d6";
+          for (let i = 0; i < 26; i++) {
+            const w = (26 - i) * 2 + 30 + ((i * 37) % 50);
+            x.globalAlpha = 0.55 - i * 0.018;
+            x.fillRect(
+              820 - w / 2 + (((i * 53) % 30) - 15),
+              870 + i * 17,
+              w,
+              6,
+            );
+          }
+          x.globalAlpha = 1;
+          x.fillStyle = "#2b3a63";
+          x.fillRect(0, 800, 1200, 16);
+          for (let i = 60; i < 1200; i += 180) {
+            x.fillRect(i, 810, 20, 75);
+          }
+          x.strokeStyle = "#2b3a63";
+          x.lineWidth = 6;
+          for (let i = 70; i < 1100; i += 360) {
+            x.beginPath();
+            x.moveTo(i, 800);
+            x.quadraticCurveTo(i + 180, 640, i + 360, 800);
+            x.stroke();
+          }
+          x.fillStyle = "#16294c";
+          x.beginPath();
+          x.moveTo(0, 1500);
+          x.lineTo(0, 1290);
+          x.quadraticCurveTo(500, 1330, 1200, 1450);
+          x.lineTo(1200, 1500);
+          x.fill();
+          return c;
+        }
+
+        /* ---------- 그리기 ---------- */
+        const EN = '"Barlow Condensed","IBM Plex Sans KR",sans-serif',
+          KR = '"IBM Plex Sans KR",sans-serif';
+        const km = (m) => {
+          const k = m / 1000;
+          return k >= 100
+            ? Math.round(k).toLocaleString()
+            : k.toFixed(k < 10 ? 2 : 1);
+        };
+        const dur = (ms) => {
+          const m = Math.round(ms / 6e4),
+            h = Math.floor(m / 60);
+          return h ? h + "시간 " + (m % 60) + "분" : m + "분";
+        };
+        const label = (d) => {
+          const [y, m, n] = d.split("-").map(Number);
+          return (
+            y +
+            ". " +
+            m +
+            ". " +
+            n +
+            " " +
+            "일월화수목금토"[new Date(y, m - 1, n).getDay()] +
+            "요일"
+          );
+        };
+        const used = () =>
+          days[cur]
+            ? days[cur].moves.filter((m) => !st.off.includes(m.mode))
+            : [];
+        const sum = (l) => l.reduce((s, m) => s + m.meters, 0);
+
+        function text(s, x, y, size, font, weight, align = "left", max) {
+          g.font = weight + " " + size + "px " + font;
+          g.textAlign = align;
+          if (max) {
+            const w = g.measureText(s).width;
+            if (w > max)
+              g.font = weight + " " + (size * max) / w + "px " + font;
+          }
+          g.fillText(s, x, y);
+          return g.measureText(s).width;
+        }
+        function route(paths, x, y, w, h, lw) {
+          const all = paths.flat();
+          if (all.length < 2) return;
+          let a = 90,
+            b = -90,
+            c = Infinity,
+            d = -Infinity;
+          const lng0 = all[0][1];
+          const fix = (l) =>
+            l - lng0 > 180 ? l - 360 : l - lng0 < -180 ? l + 360 : l; // 날짜 변경선을 넘는 비행
+          for (const [la, ln] of all) {
+            const l = fix(ln);
+            a = Math.min(a, la);
+            b = Math.max(b, la);
+            c = Math.min(c, l);
+            d = Math.max(d, l);
+          }
+          const k = Math.cos((((a + b) / 2) * Math.PI) / 180),
+            sc = Math.min(
+              w / Math.max((d - c) * k, 1e-5),
+              h / Math.max(b - a, 1e-5),
+            );
+          const X = (l) => x + w / 2 + (fix(l) - (c + d) / 2) * k * sc,
+            Y = (l) => y + h / 2 - (l - (a + b) / 2) * sc;
+          g.save();
+          g.lineJoin = g.lineCap = "round";
+          g.strokeStyle = "#ff5c9e";
+          g.lineWidth = lw;
+          g.shadowColor = "#0006";
+          g.shadowBlur = lw * 1.2;
+          for (const p of paths) {
+            g.beginPath();
+            p.forEach(([la, ln], i) =>
+              i ? g.lineTo(X(ln), Y(la)) : g.moveTo(X(ln), Y(la)),
+            );
+            g.stroke();
+          }
+          g.shadowBlur = 0;
+          const s = paths[0][0],
+            lp = paths[paths.length - 1],
+            e = lp[lp.length - 1];
+          for (const [p, f] of [
+            [s, "#fff"],
+            [e, "#ff5c9e"],
+          ]) {
+            g.beginPath();
+            g.arc(X(p[1]), Y(p[0]), lw * 1.25, 0, 7);
+            g.fillStyle = f;
+            g.fill();
+            g.lineWidth = lw * 0.5;
+            g.strokeStyle = "#fff";
+            g.stroke();
+          }
+          g.restore();
+        }
+        function draw() {
+          let [W, H] = RATIO[st.ratio] || [0, 0];
+          if (!W) {
+            const s = Math.min(2160 / Math.max(photo.width, photo.height), 2);
+            W = Math.round(photo.width * s);
+            H = Math.round(photo.height * s);
+          }
+          if (cv.width !== W || cv.height !== H) {
+            cv.width = W;
+            cv.height = H;
+          }
+          const s = Math.max(W / photo.width, H / photo.height) * st.zoom,
+            pw = photo.width * s,
+            ph = photo.height * s;
+          g.imageSmoothingQuality = "high";
+          g.drawImage(photo, (W - pw) * st.px, (H - ph) * st.py, pw, ph);
+          const u = Math.min(W, H * 1.1) / 1080,
+            m = 64 * u,
+            day = days[cur];
+          if (!day) return;
+          const list = used(),
+            meters = sum(list),
+            big = st.layout === "route",
+            tall = big ? H : Math.min(H, 620 * u);
+          const q = g.createLinearGradient(0, H - tall, 0, H);
+          q.addColorStop(
+            0,
+            big ? "rgba(6,14,32," + st.shade * 0.55 + ")" : "rgba(6,14,32,0)",
+          );
+          q.addColorStop(
+            1,
+            "rgba(6,14,32," + Math.min(1, st.shade * 1.25) + ")",
+          );
+          g.fillStyle = q;
+          g.fillRect(0, H - tall, W, tall);
+          g.fillStyle = "#fff";
+          g.textBaseline = "alphabetic";
+          const paths = hideEnds(
+            list.map((x) => x.path),
+            st.hide ? 300 : 0,
+            day.moves.map((x) => x.path),
+          ).filter((p) => p.length > 1);
+
+          // 맨 아래 줄: 시간 / 장소 / 가장 많이 쓴 수단
+          const by = {};
+          for (const x of list) by[x.mode] = (by[x.mode] || 0) + x.meters;
+          const top = Object.entries(by).sort((a, b) => b[1] - a[1])[0];
+          const stats = [
+            ["이동 시간", dur(list.reduce((t, x) => t + x.end - x.start, 0))],
+            ["들른 장소", day.places + "곳"],
+          ];
+          if (top)
+            stats.push([
+              "가장 긴 이동",
+              MODE[top[0]] + " " + km(top[1]) + " km",
+            ]);
+          const cw = (W - 2 * m) / 3,
+            y = H - m;
+          stats.forEach(([k, v], i) => {
+            g.globalAlpha = 0.8;
+            text(k, m + i * cw, y - 46 * u, 24 * u, KR, 400);
+            g.globalAlpha = 1;
+            text(v, m + i * cw, y, 36 * u, KR, 700, "left", cw - 14 * u);
+          });
+          g.globalAlpha = 0.5;
+          g.fillRect(m, y - 96 * u, W - 2 * m, 2 * u);
+          g.globalAlpha = 1;
+
+          const by0 = y - 136 * u,
+            box = 300 * u,
+            room =
+              st.layout === "bar" && paths.length
+                ? W - 2 * m - box - 30 * u
+                : W - 2 * m;
+          const size = (st.layout === "number" ? 300 : 210) * u,
+            n = km(meters);
+          g.font = "700 " + size + "px " + EN;
+          const nw = g.measureText(n).width,
+            f = Math.min(1, (room - 110 * u) / nw);
+          text(n, m, by0, size * f, EN, 700);
+          text("km", m + nw * f + 16 * u, by0, 64 * u, EN, 600);
+          const head = by0 - size * f * 0.74 - 30 * u;
+          if (st.title) {
+            text(st.title, m, head, 44 * u, KR, 700, "left", room);
+            text(label(day.date), m, head - 58 * u, 28 * u, KR, 400);
+          } else text(label(day.date), m, head, 32 * u, KR, 600);
+          if (st.layout === "bar")
+            route(
+              paths,
+              W - m - box + 12 * u,
+              by0 - box + 12 * u,
+              box - 24 * u,
+              box - 24 * u,
+              9 * u,
+            );
+          if (big)
+            route(
+              paths,
+              m + 20 * u,
+              m + 20 * u,
+              W - 2 * m - 40 * u,
+              Math.max(60 * u, head - (st.title ? 120 : 60) * u - m - 40 * u),
+              14 * u,
+            );
+          cv.setAttribute(
+            "aria-label",
+            label(day.date) + " 이동 거리 " + n + " 킬로미터가 적힌 사진",
+          );
+          return { paths, list };
+        }
+
+        /* ---------- 화면 ---------- */
+        const say = (t) => ($("status").textContent = t);
+        function radios(id, names, key) {
+          $(id).innerHTML = names
+            .map(
+              ([v, t]) =>
+                `<label><input type="radio" name="${id}" id="${id}-${v}" value="${v}" ${st[key] === v ? "checked" : ""}>${t}</label>`,
+            )
+            .join("");
+          $(id).onchange = (e) => {
+            st[key] = e.target.value;
+            draw();
+            keep();
+          };
+        }
+        function show() {
+          const day = days[cur];
+          if (!day) return;
+          $("date").value = day.date;
+          $("date").min = days[0].date;
+          $("date").max = days[days.length - 1].date;
+          $("prev").disabled = !cur;
+          $("next").disabled = cur === days.length - 1;
+          const month = day.date.slice(0, 7),
+            ds = days
+              .map((d, i) => ({ i, d }))
+              .filter((o) => o.d.date.startsWith(month)),
+            km1 = (o) => sum(o.d.moves.filter((m) => !st.off.includes(m.mode))),
+            mx = Math.max(1, ...ds.map(km1));
+          $("bars").innerHTML = ds
+            .map(
+              (o) =>
+                `<button data-i="${o.i}" aria-pressed="${o.i === cur}" aria-label="${o.d.date} ${km(km1(o))} km" title="${o.d.date} ${km(km1(o))} km"><i style="height:${(km1(o) / mx) * 100}%"></i></button>`,
+            )
+            .join("");
+          $("barcap").textContent =
+            Number(month.slice(5)) +
+            "월 하루 이동 거리, 가장 긴 날 " +
+            km(mx) +
+            " km";
+          const by = {};
+          for (const m of day.moves) by[m.mode] = (by[m.mode] || 0) + m.meters;
+          $("modes").innerHTML =
+            Object.entries(by)
+              .sort((a, b) => b[1] - a[1])
+              .map(
+                ([k, v]) =>
+                  `<label><input type="checkbox" id="m-${k}" value="${k}" ${st.off.includes(k) ? "" : "checked"}>${MODE[k]} ${km(v)} km</label>`,
+              )
+              .join("") ||
+            '<span class="cap">이 날은 이동 기록이 없어요.</span>';
+          const r = draw();
+          if (!sample)
+            say(
+              r.list.length && !r.paths.length && st.layout !== "number"
+                ? "그릴 경로가 없어요. 짧은 이동이면 300m 숨기기를 꺼 보세요."
+                : label(day.date) + " 기록",
+            );
+        }
+        function go(i) {
+          cur = Math.max(0, Math.min(days.length - 1, i));
+          show();
+        }
+        const isHeic = (f) =>
+          /hei[cf]$/i.test(f.name) || /hei[cf]/.test(f.type);
+
+        /* 수십 MB 파일도 화면이 멈추지 않게 Worker에서 읽는다. */
+        function readTimeline(file) {
+          return new Promise((ok, no) => {
+            const src =
+              $("parser").textContent +
+              ';onmessage=async e=>{try{postMessage({ok:parseTimeline(JSON.parse(await e.data.text()))})}catch(x){postMessage({err:x instanceof TimelineFormatError?x.message:"JSON을 읽지 못했습니다. 내보낸 파일이 잘리지 않았는지 확인해주세요."})}}';
+            const url = URL.createObjectURL(
+                new Blob([src], { type: "text/javascript" }),
+              ),
+              w = new Worker(url),
+              end = () => {
+                w.terminate();
+                URL.revokeObjectURL(url);
+              };
+            w.onmessage = (e) => {
+              end();
+              e.data.err ? no(Error(e.data.err)) : ok(e.data.ok);
+            };
+            w.onerror = () => {
+              end();
+              no(Error("파일을 처리하지 못했습니다."));
+            };
+            w.postMessage(file);
+          });
+        }
+        async function loadJson(f) {
+          say("타임라인을 읽는 중…");
+          try {
+            const t = await readTimeline(f),
+              l = t.days.filter((d) => d.moves.length);
+            if (!l.length)
+              throw Error("이동 기록이 있는 날을 찾지 못했습니다.");
+            days = l;
+            sample = false;
+            $("jname").textContent =
+              (t.source === "ios" ? "iPhone" : "Android") +
+              " 기록 " +
+              l.length.toLocaleString() +
+              "일";
+            go(l.length - 1);
+          } catch (e) {
+            say(e.message);
+          }
+        }
+        async function loadPhoto(f) {
+          const url = URL.createObjectURL(f);
+          try {
+            const im = new Image();
+            im.src = url;
+            await im.decode();
+            // 원본이 아주 크면 줄여서 들고 있는다(iPhone Safari의 캔버스 한도). EXIF 회전은 브라우저가 적용한다.
+            const s = Math.min(
+                1,
+                3000 / Math.max(im.naturalWidth, im.naturalHeight),
+              ),
+              c = document.createElement("canvas");
+            c.width = im.naturalWidth * s;
+            c.height = im.naturalHeight * s;
+            c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+            photo = c;
+            $("pname").textContent = f.name;
+            Object.assign(st, { zoom: 1, px: 0.5, py: 0.5 });
+            for (const k of ["zoom", "px", "py"]) $(k).value = st[k];
+            if (sample) say("사진을 바꿨어요. 이동 기록은 아직 예시입니다.");
+            draw();
+          } catch {
+            say(
+              isHeic(f)
+                ? "이 브라우저는 HEIC 사진을 열지 못해요. JPG로 바꿔서 올려주세요."
+                : "사진을 열지 못했습니다.",
+            );
+          } finally {
+            URL.revokeObjectURL(url);
+          }
+        }
+        for (const [id, fn] of [
+          ["json", loadJson],
+          ["photo", loadPhoto],
+        ]) {
+          const i = $(id),
+            box = i.parentElement;
+          i.onchange = () => {
+            if (i.files[0]) fn(i.files[0]);
+            i.value = "";
+          };
+          box.ondragover = (e) => {
+            e.preventDefault();
+            box.classList.add("over");
+          };
+          box.ondragleave = () => box.classList.remove("over");
+          box.ondrop = (e) => {
+            e.preventDefault();
+            box.classList.remove("over");
+            if (e.dataTransfer.files[0]) fn(e.dataTransfer.files[0]);
+          };
+        }
+        $("prev").onclick = () => go(cur - 1);
+        $("next").onclick = () => go(cur + 1);
+        $("bars").onclick = (e) => {
+          const b = e.target.closest("button");
+          if (b) go(+b.dataset.i);
+        };
+        $("date").onchange = (e) => {
+          const v = e.target.value;
+          if (!v) return;
+          const i = days.findIndex((d) => d.date === v);
+          if (i >= 0) go(i);
+          else {
+            say(label(v) + "에는 이동 기록이 없어요.");
+            e.target.value = days[cur].date;
+          }
+        };
+        $("modes").onchange = (e) => {
+          const k = e.target.value;
+          st.off = e.target.checked
+            ? st.off.filter((x) => x !== k)
+            : [...st.off, k];
+          show();
+          $("m-" + k).focus();
+          keep();
+        };
+        for (const k of ["zoom", "px", "py", "shade"])
+          $(k).oninput = (e) => {
+            st[k] = +e.target.value;
+            draw();
+            keep();
+          };
+        $("title").oninput = (e) => {
+          st.title = e.target.value;
+          draw();
+          keep();
+        };
+        $("hide").onchange = (e) => {
+          st.hide = e.target.checked;
+          show();
+          keep();
+        };
+        let drag = null; // 마우스로는 사진을 직접 끌 수 있다. 터치는 페이지 스크롤을 막지 않도록 슬라이더만 쓴다.
+        cv.onpointerdown = (e) => {
+          if (e.pointerType === "touch") return;
+          drag = [e.clientX, e.clientY, st.px, st.py];
+          cv.setPointerCapture(e.pointerId);
+        };
+        cv.onpointermove = (e) => {
+          if (!drag) return;
+          const r = cv.width / cv.clientWidth,
+            s =
+              Math.max(cv.width / photo.width, cv.height / photo.height) *
+              st.zoom,
+            mv = (d, over, o) =>
+              over > 1 ? Math.max(0, Math.min(1, o - (d * r) / over)) : o;
+          st.px = mv(e.clientX - drag[0], photo.width * s - cv.width, drag[2]);
+          st.py = mv(
+            e.clientY - drag[1],
+            photo.height * s - cv.height,
+            drag[3],
+          );
+          $("px").value = st.px;
+          $("py").value = st.py;
+          draw();
+        };
+        cv.onpointerup = cv.onpointercancel = () => {
+          drag = null;
+        };
+
+        const hosted = !!window.claude?.use,
+          dl = hosted ? claude.use("downloads") : null;
+        $("save").onclick = async () => {
+          const name = "이동기록_" + days[cur].date + ".jpg";
+          try {
+            const blob = await new Promise((r) =>
+              cv.toBlob(r, "image/jpeg", 0.93),
+            );
+            if (!blob) throw Error();
+            if (hosted) {
+              const d = await dl;
+              if (!d) throw Error();
+              await d.save({ filename: name, data: blob });
+              say("저장했어요.");
+              return;
+            }
+            const file = new File([blob], name, { type: "image/jpeg" });
+            if (
+              matchMedia("(pointer:coarse)").matches &&
+              navigator.canShare?.({ files: [file] })
+            )
+              await navigator.share({ files: [file] }); // 폰: 공유 시트에서 사진첩 저장이나 SNS 공유
+            else {
+              const a = document.createElement("a");
+              a.href = URL.createObjectURL(blob);
+              a.download = name;
+              a.click();
+              setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+              say("저장했어요.");
+            }
+          } catch (e) {
+            if (e?.name === "AbortError" || e?.code === "declined") return;
+            say(
+              "저장하지 못했어요. 미리보기를 길게 누르거나 오른쪽 클릭해 저장해 보세요.",
+            );
+          }
+        };
+        const keep = () => window.claude?.hot?.snapshot?.(() => st);
+        function start(d) {
+          if (d?.layout) Object.assign(st, d);
+          for (const k of ["zoom", "px", "py", "shade", "title"])
+            $(k).value = st[k];
+          $("hide").checked = st.hide;
+          radios("layout", Object.entries(LAYOUT), "layout");
+          radios(
+            "ratio",
+            Object.keys(RATIO).map((k) => [k, k]),
+            "ratio",
+          );
+          days = parseTimeline(sampleTimeline()).days.filter(
+            (x) => x.moves.length,
+          );
+          go(days.length - 1);
+          const chars = "하루이동시간들른장소가장긴곳분0123456789월요일";
+          Promise.all(
+            [
+              '700 40px "Barlow Condensed"',
+              '600 40px "Barlow Condensed"',
+              '400 40px "IBM Plex Sans KR"',
+              '600 40px "IBM Plex Sans KR"',
+              '700 40px "IBM Plex Sans KR"',
+            ].map((f) => document.fonts.load(f, chars + "km")),
+          ).then(draw, () => {});
+          document.fonts.addEventListener?.("loadingdone", draw);
+        }
+        window.claude?.hot?.ready
+          ? window.claude.hot.ready(start)
+          : start(window.claude?.hot?.data);
+      }
+    </script>
+  </body>
+</html>

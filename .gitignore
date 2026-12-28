@@ -1,0 +1,10 @@
+node_modules/
+dist/
+test-results/
+playwright-report/
+*.log
+.DS_Store
+
+# 실제 타임라인 파일은 집 위치가 담겨 있으므로 커밋하지 않는다.
+Timeline*.json
+location-history*.json
