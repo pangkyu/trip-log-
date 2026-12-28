@@ -15,6 +15,7 @@ import { FileBox } from "./FileBox";
 import { indexedDbDayStore } from "../store/dayStore";
 import { dayStatus, MSG, noRecordOn, recordCount, storedCount } from "./messages";
 import { ModeChips } from "./ModeChips";
+import { info, Notice, warn, type Status } from "./Notice";
 import { PhotoControls } from "./PhotoControls";
 import { RecordBar } from "./RecordBar";
 import { Segmented } from "./Segmented";
@@ -49,11 +50,12 @@ export function App() {
   const [photo, setPhoto] = useState<HTMLCanvasElement>(samplePhoto);
   const [sample, setSample] = useState(true);
   const [options, setOptions] = useState<StampOptions>(INITIAL_OPTIONS);
-  const [status, setStatus] = useState<string>(MSG.intro);
+  const [status, setStatus] = useState<Status>(() => info(MSG.intro));
   const [jsonHint, setJsonHint] = useState<string>(MSG.jsonHint);
   const [photoHint, setPhotoHint] = useState<string>(MSG.photoHint);
   const [device] = useState(browserDevice);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const stageRef = useRef<HTMLElement>(null);
   const fontTick = useFontsLoaded();
   const day = days[cur];
   // 파일을 읽는 동안 바뀐 설정을 await 뒤에서도 보도록 최신 값을 들고 있는다.
@@ -68,7 +70,9 @@ export function App() {
   const update = (patch: Partial<StampOptions>) => setOptions((o) => ({ ...o, ...patch }));
   /** 날짜·수단·숨기기가 바뀌면 상태 줄을 그날 기록으로 바꾼다(예시일 때는 그대로). */
   const announce = (d: Day | undefined, o: StampOptions, isSample = sample) => {
-    if (!isSample && d) setStatus(dayStatus(d, o));
+    if (isSample || !d) return;
+    const text = dayStatus(d, o);
+    setStatus(text === MSG.noRoute ? warn(text) : info(text));
   };
   const go = (i: number) => {
     const next = Math.max(0, Math.min(days.length - 1, i));
@@ -79,7 +83,7 @@ export function App() {
     if (!date) return;
     const i = days.findIndex((d) => d.date === date);
     if (i >= 0) go(i);
-    else setStatus(noRecordOn(date));
+    else setStatus(warn(noRecordOn(date)));
   };
   const toggleMode = (mode: Mode, on: boolean) => {
     const off = on ? options.off.filter((x) => x !== mode) : [...options.off, mode];
@@ -107,7 +111,7 @@ export function App() {
 
   const onJson = async (file: File) => {
     const request = ++jsonRequest.current;
-    setStatus(MSG.reading);
+    setStatus(info(MSG.reading));
     try {
       const timeline = await readTimeline(file);
       if (request !== jsonRequest.current) return;
@@ -119,11 +123,11 @@ export function App() {
       const index = Math.max(0, merged.findIndex((d) => d.date === newest));
       showRecords(merged, index, recordCount(timeline.source, loaded.length));
     } catch (error: unknown) {
-      if (request === jsonRequest.current) setStatus(messageOf(error, MSG.noMoves));
+      if (request === jsonRequest.current) setStatus(warn(messageOf(error, MSG.noMoves)));
     }
   };
   // Android 공유 시트로 받은 파일은 파일 상자로 올린 것과 똑같이 처리한다.
-  useSharedFile(onJson, () => setStatus(MSG.shareFailed));
+  useSharedFile(onJson, () => setStatus(warn(MSG.shareFailed)));
   const onPhoto = async (file: File) => {
     const request = ++photoRequest.current;
     try {
@@ -132,9 +136,9 @@ export function App() {
       setPhoto(canvas);
       setPhotoHint(file.name);
       update(PHOTO_RESET);
-      if (latest.current.sample) setStatus(MSG.photoSwapped);
+      if (latest.current.sample) setStatus(info(MSG.photoSwapped));
     } catch (error: unknown) {
-      if (request === photoRequest.current) setStatus(messageOf(error, PHOTO_FAILED));
+      if (request === photoRequest.current) setStatus(warn(messageOf(error, PHOTO_FAILED)));
     }
   };
   const onClear = async () => {
@@ -146,14 +150,14 @@ export function App() {
     setSample(true);
     latest.current = { ...latest.current, sample: true };
     setJsonHint(MSG.jsonHint);
-    setStatus(cleared ? MSG.cleared : MSG.clearFailed);
+    setStatus(cleared ? info(MSG.cleared) : warn(MSG.clearFailed));
   };
   const onSave = async () => {
     const canvas = canvasRef.current;
     if (!canvas || !day) return;
     const outcome = await saveImage(canvas, day.date);
-    if (outcome === "downloaded") setStatus(MSG.saved);
-    if (outcome === "failed") setStatus(MSG.saveFailed);
+    if (outcome === "downloaded") setStatus(info(MSG.saved));
+    if (outcome === "failed") setStatus(warn(MSG.saveFailed));
   };
 
   return (
@@ -169,91 +173,102 @@ export function App() {
       {/* 저장된 기록이 없을 때만. 읽는 중에는 숨겨, 다시 온 사용자에게 안내가 비쳤다 사라지지 않게 한다. */}
       {records.loaded && !records.stored && sample && <ExportGuide device={device} />}
 
-      <section id="stage" aria-label="미리보기">
-        <StampCanvas
-          canvasRef={canvasRef}
-          photo={photo}
-          day={day}
-          options={options}
-          redraw={fontTick}
-          onMove={(px, py) => update({ px, py })}
-        />
-        <p id="status" role="status">
-          {status}
-        </p>
-      </section>
+      <div className="work">
+        {/* 처음 할 일은 파일 올리기라서, 폰에서도 미리보기보다 먼저 보이게 둔다. */}
+        <section id="inputs" aria-label="파일">
+          <div className="files">
+            <FileBox
+              inputId="json"
+              hintId="jname"
+              title="타임라인 JSON"
+              hint={jsonHint}
+              accept=".json,application/json"
+              onFile={onJson}
+            />
+            <FileBox
+              inputId="photo"
+              hintId="pname"
+              title="사진"
+              hint={photoHint}
+              accept="image/*"
+              onFile={onPhoto}
+            />
+          </div>
+          {records.stored && !sample && (
+            <RecordBar lastDate={days[days.length - 1].date} onClear={onClear} />
+          )}
+        </section>
 
-      <section id="panel" aria-label="편집">
-        <div className="files">
-          <FileBox
-            inputId="json"
-            hintId="jname"
-            title="타임라인 JSON"
-            hint={jsonHint}
-            accept=".json,application/json"
-            onFile={onJson}
+        <section id="stage" aria-label="미리보기" ref={stageRef} tabIndex={-1}>
+          <StampCanvas
+            canvasRef={canvasRef}
+            photo={photo}
+            day={day}
+            options={options}
+            redraw={fontTick}
+            onMove={(px, py) => update({ px, py })}
           />
-          <FileBox
-            inputId="photo"
-            hintId="pname"
-            title="사진"
-            hint={photoHint}
-            accept="image/*"
-            onFile={onPhoto}
+          <Notice
+            status={status}
+            onClose={() => {
+              setStatus(info(""));
+              // 닫기 버튼이 사라져도 키보드 포커스가 페이지 처음으로 튀지 않게 한다.
+              stageRef.current?.focus();
+            }}
           />
-        </div>
-        {records.stored && !sample && (
-          <RecordBar lastDate={days[days.length - 1].date} onClear={onClear} />
-        )}
-        <DayPicker days={days} cur={cur} off={options.off} onGo={go} onDate={pickDate} />
-        <fieldset>
-          <legend>거리에 넣을 이동 수단</legend>
-          <ModeChips day={day} off={options.off} onToggle={toggleMode} />
-        </fieldset>
-        <fieldset>
-          <legend>배치</legend>
-          <Segmented
-            name="layout"
-            options={LAYOUT_OPTIONS}
-            value={options.layout}
-            onChange={(layout) => update({ layout })}
-          />
-        </fieldset>
-        <fieldset>
-          <legend>비율</legend>
-          <Segmented
-            name="ratio"
-            options={RATIO_OPTIONS}
-            value={options.ratio}
-            onChange={(ratio) => update({ ratio })}
-          />
-        </fieldset>
-        <div>
-          <label className="lab" htmlFor="title">
-            문구 (선택)
+        </section>
+
+        <section id="panel" aria-label="편집">
+          <DayPicker days={days} cur={cur} off={options.off} onGo={go} onDate={pickDate} />
+          <fieldset>
+            <legend>거리에 넣을 이동 수단</legend>
+            <ModeChips day={day} off={options.off} onToggle={toggleMode} />
+          </fieldset>
+          <fieldset>
+            <legend>배치</legend>
+            <Segmented
+              name="layout"
+              options={LAYOUT_OPTIONS}
+              value={options.layout}
+              onChange={(layout) => update({ layout })}
+            />
+          </fieldset>
+          <fieldset>
+            <legend>비율</legend>
+            <Segmented
+              name="ratio"
+              options={RATIO_OPTIONS}
+              value={options.ratio}
+              onChange={(ratio) => update({ ratio })}
+            />
+          </fieldset>
+          <div>
+            <label className="lab" htmlFor="title">
+              문구 (선택)
+            </label>
+            <input
+              id="title"
+              maxLength={TITLE_MAX}
+              placeholder="예: 비 오는 날의 산책"
+              value={options.title}
+              onChange={(e) => update({ title: e.target.value })}
+            />
+          </div>
+          <PhotoControls values={options} onChange={update} />
+          <label className="chk">
+            <input
+              type="checkbox"
+              id="hide"
+              checked={options.hide}
+              onChange={(e) => setHide(e.target.checked)}
+            />
+            <span>출발지·도착지 주변 300m 경로 숨기기</span>
           </label>
-          <input
-            id="title"
-            maxLength={TITLE_MAX}
-            placeholder="예: 비 오는 날의 산책"
-            value={options.title}
-            onChange={(e) => update({ title: e.target.value })}
-          />
-        </div>
-        <PhotoControls values={options} onChange={update} />
-        <label className="chk">
-          <input
-            type="checkbox"
-            id="hide"
-            checked={options.hide}
-            onChange={(e) => setHide(e.target.checked)}
-          />
-          <span>출발지·도착지 주변 300m 경로 숨기기</span>
-        </label>
-        <button type="button" id="save" onClick={onSave}>
-          이미지 저장
-        </button>
-      </section>
+          <button type="button" id="save" onClick={onSave}>
+            이미지 저장
+          </button>
+        </section>
+      </div>
     </main>
   );
 }
