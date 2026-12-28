@@ -131,7 +131,9 @@ export function App() {
   const onPhoto = async (file: File) => {
     const request = ++photoRequest.current;
     try {
-      const canvas = await loadPhoto(file);
+      const canvas = await loadPhoto(file, () => {
+        if (request === photoRequest.current) setStatus(info(MSG.convertingHeic));
+      });
       if (request !== photoRequest.current) return;
       setPhoto(canvas);
       setPhotoHint(file.name);
@@ -269,6 +271,13 @@ export function App() {
           </button>
         </section>
       </div>
+
+      <footer>
+        HEIC 사진은 <a href="licenses/heic-to.txt" target="_blank" rel="noopener">
+          heic-to (LGPL-3.0, 새 탭)
+        </a>
+        로 이 기기 안에서 엽니다.
+      </footer>
     </main>
   );
 }

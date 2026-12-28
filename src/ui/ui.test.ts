@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { DrawOptions } from "../draw/draw";
 import type { Day } from "../parser/timeline-parser";
-import { isHeic } from "../photo/loadPhoto";
+import { hasHeicBrand, isHeic } from "../photo/loadPhoto";
 import { dragPosition } from "./drag";
 import { dayStatus, lastRecordText, MSG, noRecordOn, recordCount, storedCount } from "./messages";
 
@@ -78,5 +78,21 @@ describe("isHeic", () => {
     expect(isHeic({ name: "IMG_0001.HEIC", type: "" })).toBe(true);
     expect(isHeic({ name: "photo", type: "image/heif" })).toBe(true);
     expect(isHeic({ name: "photo.jpg", type: "image/jpeg" })).toBe(false);
+  });
+});
+
+describe("hasHeicBrand", () => {
+  const header = (brand: string) => new Uint8Array([0, 0, 0, 24, ...new TextEncoder().encode("ftyp" + brand)]);
+
+  it("recognises HEIC/HEIF by the file's first bytes, whatever its name", () => {
+    for (const brand of ["heic", "heix", "hevc", "hevx", "mif1", "msf1", "heif"]) {
+      expect(hasHeicBrand(header(brand))).toBe(true);
+    }
+  });
+
+  it("rejects other files", () => {
+    expect(hasHeicBrand(header("avif"))).toBe(false);
+    expect(hasHeicBrand(new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 0, 0, 0, 0, 0, 0, 0]))).toBe(false);
+    expect(hasHeicBrand(new Uint8Array([1, 2, 3]))).toBe(false);
   });
 });
