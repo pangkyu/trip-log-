@@ -30,6 +30,28 @@ test.describe("on a phone", () => {
     await expect(page.locator(".notice")).toHaveAttribute("data-tone", "info");
     await expect(status).toHaveText("");
   });
+
+  test("a warning does not cover the save button at the bottom of the page", async ({ page }) => {
+    await page.goto("./");
+    await page.setInputFiles("#photo", heicFile);
+    await expect(page.locator(".notice")).toHaveAttribute("data-tone", "warn");
+
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+
+    const save = (await page.locator("#save").boundingBox())!;
+    const notice = (await page.locator(".notice").boundingBox())!;
+    expect(save.y + save.height).toBeLessThanOrEqual(notice.y);
+  });
+});
+
+test("closing a warning with the keyboard keeps focus on the page", async ({ page }) => {
+  await page.goto("./");
+  await page.setInputFiles("#photo", heicFile);
+
+  await page.getByRole("button", { name: "알림 닫기" }).focus();
+  await page.keyboard.press("Enter");
+
+  await expect(page.locator("#stage")).toBeFocused();
 });
 
 test("ordinary updates stay as a calm caption, without a close button", async ({ page }) => {

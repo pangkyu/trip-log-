@@ -59,7 +59,8 @@ export function ExportGuide({ device }: ExportGuideProps) {
             tabIndex={0}
             hidden={tab !== phone}
           >
-            <ol>
+            {/* 목록 모양을 CSS로 지워도 Safari 화면 낭독기가 목록으로 읽도록 role을 둔다. */}
+            <ol role="list">
               {guide.steps.map((step) => (
                 <li key={step.text}>
                   <b>{step.text}</b>

@@ -55,6 +55,7 @@ export function App() {
   const [photoHint, setPhotoHint] = useState<string>(MSG.photoHint);
   const [device] = useState(browserDevice);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const stageRef = useRef<HTMLElement>(null);
   const fontTick = useFontsLoaded();
   const day = days[cur];
   // 파일을 읽는 동안 바뀐 설정을 await 뒤에서도 보도록 최신 값을 들고 있는다.
@@ -198,7 +199,7 @@ export function App() {
           )}
         </section>
 
-        <section id="stage" aria-label="미리보기">
+        <section id="stage" aria-label="미리보기" ref={stageRef} tabIndex={-1}>
           <StampCanvas
             canvasRef={canvasRef}
             photo={photo}
@@ -207,7 +208,14 @@ export function App() {
             redraw={fontTick}
             onMove={(px, py) => update({ px, py })}
           />
-          <Notice status={status} onClose={() => setStatus(info(""))} />
+          <Notice
+            status={status}
+            onClose={() => {
+              setStatus(info(""));
+              // 닫기 버튼이 사라져도 키보드 포커스가 페이지 처음으로 튀지 않게 한다.
+              stageRef.current?.focus();
+            }}
+          />
         </section>
 
         <section id="panel" aria-label="편집">
