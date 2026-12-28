@@ -1,345 +1,509 @@
-/* reference/index.html의 스타일을 그대로 옮겼다. */
-      :root {
-        color-scheme: light dark;
-        --bg: light-dark(#0b53b8, #082c63);
-        --panel: light-dark(#fff, #0d1a30);
-        --ink: light-dark(#0d1b33, #eef4ff);
-        --soft: light-dark(#52617a, #a9b8d3);
-        --line: light-dark(#c9d3e3, #2f4468);
-        --pink: #ff5c9e;
-        --pick: light-dark(#0b53b8, #8ab8ff);
-        --on: light-dark(#fff, #081a36);
-      }
-      :root[data-theme="light"] {
-        color-scheme: light;
-      }
-      :root[data-theme="dark"] {
-        color-scheme: dark;
-      }
-      * {
-        box-sizing: border-box;
-        min-width: 0;
-      }
-      body {
-        margin: 0;
-        background: var(--bg);
-        color: #fff;
-        font:
-          16px/1.55 "IBM Plex Sans KR",
-          system-ui,
-          sans-serif;
-        overflow-x: clip;
-        word-break: keep-all;
-      }
-      button,
-      input {
-        font: inherit;
-        color: inherit;
-      }
-      button,
-      label {
-        cursor: pointer;
-      }
-      :focus-visible,
-      .file:focus-within,
-      .seg label:focus-within,
-      .chips label:focus-within {
-        outline: 3px solid var(--pink);
-        outline-offset: 2px;
-      }
-      main {
-        max-width: 1180px;
-        margin: auto;
-        padding: clamp(20px, 3vw, 40px) max(16px, 3vw) 40px;
-        display: grid;
-        gap: 20px 32px;
-        grid-template-columns: minmax(0, 1fr);
-      }
-      @media (min-width: 680px) {
-        main {
-          grid-template-columns: minmax(0, 1.15fr) minmax(290px, 1fr);
-          align-items: start;
-        }
-        header {
-          grid-column: 1/-1;
-        }
-        #stage {
-          position: sticky;
-          top: 20px;
-        }
-      }
-      h1 {
-        font-size: clamp(32px, 5vw, 46px);
-        line-height: 1.05;
-        margin: 0 0 8px;
-        letter-spacing: -0.03em;
-      }
-      header p {
-        margin: 0;
-        max-width: 62ch;
-      }
-      @media (prefers-reduced-motion: reduce) {
-        * {
-          transition: none !important;
-        }
-      }
-    
-        #stage canvas {
-          display: block;
-          max-width: 100%;
-          max-height: 78vh;
-          margin: auto;
-          border-radius: 6px;
-          box-shadow: 0 14px 40px #0005;
-        }
-        #stage p {
-          margin: 10px 0 0;
-          font-size: 14px;
-          text-align: center;
-        }
-      
-        #panel {
-          background: var(--panel);
-          color: var(--ink);
-          border-radius: 10px;
-          padding: 20px;
-          display: grid;
-          gap: 20px;
-        }
-        .files {
-          display: grid;
-          grid-template-columns: 1fr 1fr;
-          gap: 10px;
-        }
-        .file {
-          border: 2px dashed var(--line);
-          border-radius: 8px;
-          padding: 12px;
-          position: relative;
-          min-height: 84px;
-        }
-        .file:hover,
-        .file.over {
-          border-color: var(--pick);
-        }
-        .file b,
-        .file span {
-          display: block;
-        }
-        .file span {
-          font-size: 13px;
-          color: var(--soft);
-          overflow-wrap: anywhere;
-        }
-        .file input {
-          position: absolute;
-          inset: 0;
-          width: 100%;
-          height: 100%;
-          opacity: 0;
-          cursor: pointer;
-        }
-        fieldset {
-          border: 0;
-          margin: 0;
-          padding: 0;
-        }
-        legend,
-        .lab {
-          font-weight: 600;
-          padding: 0;
-          margin-bottom: 6px;
-          display: block;
-        }
-        .day {
-          display: grid;
-          grid-template-columns: 44px 1fr 44px;
-          gap: 8px;
-        }
-        .day > *,
-        #title {
-          height: 44px;
-          border: 1px solid var(--line);
-          border-radius: 8px;
-          background: none;
-          padding: 0 10px;
-          width: 100%;
-        }
-        button:disabled {
-          opacity: 0.35;
-          cursor: default;
-        }
-        #bars {
-          display: flex;
-          align-items: flex-end;
-          gap: 2px;
-          height: 72px;
-          margin-top: 10px;
-        }
-        #bars button {
-          flex: 1;
-          height: 100%;
-          border: 0;
-          background: none;
-          padding: 0;
-          display: flex;
-          align-items: flex-end;
-        }
-        #bars i {
-          width: 100%;
-          min-height: 2px;
-          background: var(--line);
-          border-radius: 2px 2px 0 0;
-        }
-        #bars button:hover i {
-          background: var(--soft);
-        }
-        #bars [aria-pressed="true"] i {
-          background: var(--pink);
-        }
-        .cap {
-          font-size: 13px;
-          color: var(--soft);
-          margin: 4px 0 0;
-        }
-        .seg,
-        .chips {
-          display: flex;
-          flex-wrap: wrap;
-          gap: 6px;
-        }
-        .seg label,
-        .chips label {
-          border: 1px solid var(--line);
-          border-radius: 8px;
-          min-height: 44px;
-          padding: 0 13px;
-          display: flex;
-          align-items: center;
-          position: relative;
-        }
-        .seg input,
-        .chips input {
-          position: absolute;
-          opacity: 0;
-          inset: 0;
-        }
-        .seg label:has(:checked),
-        .chips label:has(:checked) {
-          background: var(--pick);
-          border-color: var(--pick);
-          color: var(--on);
-        }
-        .row {
-          display: grid;
-          grid-template-columns: 5.5em 1fr;
-          align-items: center;
-          min-height: 44px;
-        }
-        input[type="range"] {
-          width: 100%;
-          accent-color: var(--pink);
-        }
-        .chk {
-          display: flex;
-          gap: 10px;
-          align-items: center;
-          min-height: 44px;
-        }
-        .chk input {
-          width: 20px;
-          height: 20px;
-          accent-color: var(--pink);
-          flex: none;
-        }
-        #save {
-          height: 54px;
-          border: 0;
-          border-radius: 8px;
-          background: var(--pink);
-          color: #2b0014;
-          font-weight: 700;
-          font-size: 18px;
-        }
-      
-/* 저장된 기록: 집 위치가 담긴 데이터이므로 지우기 버튼을 파일 상자 바로 아래에 눈에 띄게 둔다. */
+/*
+ * 화면 스타일. 캔버스 안의 스탬프 그림은 draw/에서 그리며 여기와 상관없다.
+ * 색은 중립색에 포인트 하나(--accent)만 쓴다. 분홍은 스탬프 경로 색이라 화면에서는 경고 표시에만 쓴다.
+ */
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#f4f2ee, #111216);
+  --surface: light-dark(#ffffff, #1a1c21);
+  --muted: light-dark(#ebe8e2, #23262c);
+  --ink: light-dark(#17191e, #ecebe7);
+  --soft: light-dark(#5f6571, #a0a5ae);
+  --line: light-dark(#dcd8d0, #2e3138);
+  --accent: light-dark(#0b53b8, #8ab4ff);
+  --accent-soft: light-dark(#e3ebf7, #1c2940);
+  --on-accent: light-dark(#ffffff, #0b1424);
+  --danger: light-dark(#b42318, #ff8a80);
+  --pink: #ff5c9e;
+  --radius: 10px;
+}
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font:
+    15px/1.55 "IBM Plex Sans KR",
+    system-ui,
+    sans-serif;
+  overflow-x: clip;
+  word-break: keep-all;
+}
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+button,
+label {
+  cursor: pointer;
+}
+:focus-visible,
+.file:focus-within,
+.seg label:focus-within,
+.chips label:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}
+
+/* 큰 틀 */
+main {
+  max-width: 1120px;
+  margin: auto;
+  padding: clamp(20px, 4vw, 48px) max(16px, 3vw) 64px;
+  display: grid;
+  gap: 24px;
+}
+header h1 {
+  font-size: clamp(24px, 3.2vw, 30px);
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  margin: 0 0 6px;
+}
+header p {
+  margin: 0;
+  max-width: 60ch;
+  color: var(--soft);
+}
+.work {
+  display: grid;
+  gap: 24px;
+}
+@media (min-width: 760px) {
+  .work {
+    grid-template-columns: minmax(0, 1.15fr) minmax(320px, 1fr);
+    grid-template-areas:
+      "stage inputs"
+      "stage panel";
+    grid-template-rows: auto 1fr;
+    gap: 20px 40px;
+    align-items: start;
+  }
+  #inputs {
+    grid-area: inputs;
+  }
+  #stage {
+    grid-area: stage;
+    position: sticky;
+    top: 24px;
+  }
+  #panel {
+    grid-area: panel;
+  }
+}
+
+/* 파일 상자 */
+#inputs {
+  display: grid;
+  gap: 10px;
+}
+.files {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.file {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  align-content: center;
+  min-height: 76px;
+  padding: 14px 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  transition: border-color 0.15s;
+}
+.file::after {
+  content: "올리기";
+  position: absolute;
+  top: 14px;
+  right: 16px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent);
+}
+.file:hover,
+.file.over {
+  border-color: var(--accent);
+}
+.file b {
+  font-weight: 600;
+  padding-right: 3.5em;
+}
+.file span {
+  font-size: 13px;
+  color: var(--soft);
+  overflow-wrap: anywhere;
+}
+.file input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+/* 저장된 기록: 집 위치가 담긴 데이터이므로 지우기 버튼을 파일 상자 바로 아래에 둔다. */
 .records {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px 12px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 8px 8px 8px 12px;
+  gap: 4px 12px;
+  padding: 0 2px;
 }
 #lastRecord {
   margin: 0;
-  font-weight: 600;
+  font-size: 14px;
+  color: var(--soft);
 }
 #clear {
-  min-height: 44px;
-  border: 2px solid var(--pink);
-  border-radius: 8px;
+  min-height: 40px;
+  border: 0;
   background: none;
-  padding: 0 14px;
-  font-weight: 700;
+  padding: 0;
+  color: var(--danger);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
-#clear:hover {
+
+/* 미리보기와 상태 문구 */
+#stage canvas {
+  display: block;
+  max-width: 100%;
+  max-height: 78vh;
+  margin: auto;
+  border-radius: 4px;
+  box-shadow:
+    0 1px 2px #0000001a,
+    0 12px 32px #0000001f;
+}
+.notice[data-tone="info"] #status {
+  margin: 12px 0 0;
+  min-height: 1.55em;
+  font-size: 14px;
+  color: var(--soft);
+  text-align: center;
+}
+/* 경고는 어디를 보고 있어도 보이게 화면 아래에 띄운다. */
+.notice[data-tone="warn"] {
+  position: fixed;
+  z-index: 10;
+  left: 50%;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  width: min(520px, calc(100vw - 32px));
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 8px 14px 16px;
+  background: light-dark(#17191e, #ecebe7);
+  color: light-dark(#ffffff, #17191e);
+  border-radius: var(--radius);
+  box-shadow: 0 12px 32px #00000040;
+}
+.notice[data-tone="warn"]::before {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-top: 8px;
+  border-radius: 50%;
   background: var(--pink);
-  color: #2b0014;
 }
+.notice[data-tone="warn"] #status {
+  flex: 1;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+}
+.notice .close {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  margin: -6px 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  font-size: 20px;
+  line-height: 1;
+  opacity: 0.7;
+}
+.notice .close:hover {
+  opacity: 1;
+}
+
+/* 편집 패널 */
+#panel {
+  display: grid;
+  gap: 0;
+}
+#panel > * {
+  padding: 18px 0;
+  border-top: 1px solid var(--line);
+}
+#panel > :first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+/* legend를 보통 글줄처럼 두어 위 구분선에 걸치지 않게 한다. */
+legend {
+  float: left;
+  width: 100%;
+}
+legend + * {
+  clear: both;
+}
+legend,
+.lab {
+  display: block;
+  padding: 0;
+  margin-bottom: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--soft);
+}
+.cap {
+  font-size: 13px;
+  color: var(--soft);
+  margin: 6px 0 0;
+}
+button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.day {
+  display: grid;
+  grid-template-columns: 40px 1fr 40px;
+  gap: 6px;
+}
+.day > *,
+#title {
+  height: 40px;
+  width: 100%;
+  padding: 0 10px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+#bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 56px;
+  margin-top: 12px;
+}
+#bars button {
+  flex: 1;
+  height: 100%;
+  border: 0;
+  background: none;
+  padding: 0;
+  display: flex;
+  align-items: flex-end;
+}
+#bars i {
+  width: 100%;
+  min-height: 2px;
+  background: var(--line);
+  border-radius: 2px 2px 0 0;
+}
+#bars button:hover i {
+  background: var(--soft);
+}
+#bars [aria-pressed="true"] i {
+  background: var(--accent);
+}
+
+/* 배치·비율: 이어 붙은 선택 버튼 */
+.seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 3px;
+  background: var(--muted);
+  border-radius: var(--radius);
+}
+.seg label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 7px;
+  font-size: 14px;
+  color: var(--soft);
+}
+.seg label:has(:checked) {
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: 0 1px 2px #00000026;
+}
+/* 이동 수단: 켜고 끄는 칩 */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.chips label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 14px;
+  color: var(--soft);
+}
+.chips label:has(:checked) {
+  background: var(--accent-soft);
+  border-color: transparent;
+  color: var(--accent);
+  font-weight: 600;
+}
+.chips label:has(:checked)::before {
+  content: "✓";
+}
+.seg input,
+.chips input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+#title::placeholder {
+  color: var(--soft);
+  opacity: 0.7;
+}
+.row {
+  display: grid;
+  grid-template-columns: 4em 1fr;
+  align-items: center;
+  min-height: 36px;
+  font-size: 14px;
+}
+input[type="range"] {
+  width: 100%;
+  accent-color: var(--accent);
+}
+.chk {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 44px;
+  font-size: 14px;
+}
+.chk input {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  accent-color: var(--accent);
+}
+#panel > #save {
+  margin-top: 6px;
+  padding: 0;
+  height: 50px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 16px;
+  font-weight: 600;
+}
+#save:hover {
+  filter: brightness(1.08);
+}
+
 /* 내보내기 안내: 저장된 기록이 없을 때 첫 화면에 보인다. */
 #guide {
-  background: var(--panel);
-  color: var(--ink);
-  border-radius: 10px;
-  padding: 20px;
-}
-@media (min-width: 680px) {
-  #guide {
-    grid-column: 1/-1;
-  }
+  padding: 20px 22px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
 }
 #guide h2 {
-  margin: 0 0 6px;
-  font-size: 22px;
+  margin: 0 0 4px;
+  font-size: 17px;
 }
 #guide p {
-  margin: 0 0 12px;
+  margin: 0 0 14px;
+  color: var(--soft);
 }
-#pcNotice {
-  border-left: 4px solid var(--pink);
-  padding-left: 10px;
+#guide #pcNotice {
+  color: var(--ink);
   font-weight: 600;
 }
 #guide .tabs {
-  display: flex;
-  gap: 6px;
-  margin-bottom: 8px;
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  margin-bottom: 14px;
+  background: var(--muted);
+  border-radius: var(--radius);
 }
 #guide [role="tab"] {
-  min-height: 44px;
-  padding: 0 16px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
+  min-height: 34px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 7px;
   background: none;
+  font-size: 14px;
+  color: var(--soft);
 }
 #guide [role="tab"][aria-selected="true"] {
-  background: var(--pick);
-  border-color: var(--pick);
-  color: var(--on);
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: 0 1px 2px #00000026;
 }
+/* 메뉴 경로는 "설정 앱 › 위치 › …"처럼 한 줄로 이어 보여준다. 마지막 단계는 따로 한 줄. */
 #guide ol {
-  margin: 0 0 8px;
-  padding-left: 1.5em;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
-#guide li {
-  padding: 2px 0;
+#guide li + li::before {
+  content: "›";
+  margin: 0 8px;
+  color: var(--soft);
+}
+#guide li b {
+  font-weight: 600;
+}
+#guide li:last-child {
+  flex-basis: 100%;
+  margin-top: 8px;
+  color: var(--soft);
+}
+#guide li:last-child::before {
+  content: none;
 }
 #guide .note {
   color: var(--soft);
 }
-#guide [role="tab"]:hover:not([aria-selected="true"]) {
-  border-color: var(--pick);
+#guide .cap {
+  margin-top: 6px;
 }

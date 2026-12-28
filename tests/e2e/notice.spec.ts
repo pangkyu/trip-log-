@@ -1,0 +1,40 @@
+import { devices, expect, test } from "@playwright/test";
+
+const HEIC_MESSAGE = "이 브라우저는 HEIC 사진을 열지 못해요. JPG로 바꿔서 올려주세요.";
+const heicFile = { name: "IMG_0001.HEIC", mimeType: "image/heic", buffer: Buffer.from("not an image") };
+
+test.describe("on a phone", () => {
+  test.use({ viewport: devices["Pixel 7"].viewport, hasTouch: true });
+
+  test("the file boxes come before the preview, so uploading needs no scrolling past it", async ({ page }) => {
+    await page.goto("./");
+
+    const photoBox = await page.locator("label:has(#photo)").boundingBox();
+    const preview = await page.locator("#cv").boundingBox();
+
+    expect(photoBox!.y).toBeLessThan(preview!.y);
+  });
+
+  test("a warning stays in view wherever the page is scrolled, and can be closed", async ({ page }) => {
+    await page.goto("./");
+    await page.locator("#save").scrollIntoViewIfNeeded();
+
+    await page.setInputFiles("#photo", heicFile);
+
+    const status = page.locator("#status");
+    await expect(status).toHaveText(HEIC_MESSAGE);
+    await expect(page.locator(".notice")).toHaveAttribute("data-tone", "warn");
+    await expect(status).toBeInViewport();
+
+    await page.getByRole("button", { name: "알림 닫기" }).click();
+    await expect(page.locator(".notice")).toHaveAttribute("data-tone", "info");
+    await expect(status).toHaveText("");
+  });
+});
+
+test("ordinary updates stay as a calm caption, without a close button", async ({ page }) => {
+  await page.goto("./");
+
+  await expect(page.locator(".notice")).toHaveAttribute("data-tone", "info");
+  await expect(page.getByRole("button", { name: "알림 닫기" })).toHaveCount(0);
+});
