@@ -1,0 +1,291 @@
+/* reference/index.html의 스타일을 그대로 옮겼다. */
+      :root {
+        color-scheme: light dark;
+        --bg: light-dark(#0b53b8, #082c63);
+        --panel: light-dark(#fff, #0d1a30);
+        --ink: light-dark(#0d1b33, #eef4ff);
+        --soft: light-dark(#52617a, #a9b8d3);
+        --line: light-dark(#c9d3e3, #2f4468);
+        --pink: #ff5c9e;
+        --pick: light-dark(#0b53b8, #8ab8ff);
+        --on: light-dark(#fff, #081a36);
+      }
+      :root[data-theme="light"] {
+        color-scheme: light;
+      }
+      :root[data-theme="dark"] {
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: #fff;
+        font:
+          16px/1.55 "IBM Plex Sans KR",
+          system-ui,
+          sans-serif;
+        overflow-x: clip;
+        word-break: keep-all;
+      }
+      button,
+      input {
+        font: inherit;
+        color: inherit;
+      }
+      button,
+      label {
+        cursor: pointer;
+      }
+      :focus-visible,
+      .file:focus-within,
+      .seg label:focus-within,
+      .chips label:focus-within {
+        outline: 3px solid var(--pink);
+        outline-offset: 2px;
+      }
+      main {
+        max-width: 1180px;
+        margin: auto;
+        padding: clamp(20px, 3vw, 40px) max(16px, 3vw) 40px;
+        display: grid;
+        gap: 20px 32px;
+        grid-template-columns: minmax(0, 1fr);
+      }
+      @media (min-width: 680px) {
+        main {
+          grid-template-columns: minmax(0, 1.15fr) minmax(290px, 1fr);
+          align-items: start;
+        }
+        header {
+          grid-column: 1/-1;
+        }
+        #stage {
+          position: sticky;
+          top: 20px;
+        }
+      }
+      h1 {
+        font-size: clamp(32px, 5vw, 46px);
+        line-height: 1.05;
+        margin: 0 0 8px;
+        letter-spacing: -0.03em;
+      }
+      header p {
+        margin: 0;
+        max-width: 62ch;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          transition: none !important;
+        }
+      }
+    
+        #stage canvas {
+          display: block;
+          max-width: 100%;
+          max-height: 78vh;
+          margin: auto;
+          border-radius: 6px;
+          box-shadow: 0 14px 40px #0005;
+        }
+        #stage p {
+          margin: 10px 0 0;
+          font-size: 14px;
+          text-align: center;
+        }
+      
+        #panel {
+          background: var(--panel);
+          color: var(--ink);
+          border-radius: 10px;
+          padding: 20px;
+          display: grid;
+          gap: 20px;
+        }
+        .files {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 10px;
+        }
+        .file {
+          border: 2px dashed var(--line);
+          border-radius: 8px;
+          padding: 12px;
+          position: relative;
+          min-height: 84px;
+        }
+        .file:hover,
+        .file.over {
+          border-color: var(--pick);
+        }
+        .file b,
+        .file span {
+          display: block;
+        }
+        .file span {
+          font-size: 13px;
+          color: var(--soft);
+          overflow-wrap: anywhere;
+        }
+        .file input {
+          position: absolute;
+          inset: 0;
+          width: 100%;
+          height: 100%;
+          opacity: 0;
+          cursor: pointer;
+        }
+        fieldset {
+          border: 0;
+          margin: 0;
+          padding: 0;
+        }
+        legend,
+        .lab {
+          font-weight: 600;
+          padding: 0;
+          margin-bottom: 6px;
+          display: block;
+        }
+        .day {
+          display: grid;
+          grid-template-columns: 44px 1fr 44px;
+          gap: 8px;
+        }
+        .day > *,
+        #title {
+          height: 44px;
+          border: 1px solid var(--line);
+          border-radius: 8px;
+          background: none;
+          padding: 0 10px;
+          width: 100%;
+        }
+        button:disabled {
+          opacity: 0.35;
+          cursor: default;
+        }
+        #bars {
+          display: flex;
+          align-items: flex-end;
+          gap: 2px;
+          height: 72px;
+          margin-top: 10px;
+        }
+        #bars button {
+          flex: 1;
+          height: 100%;
+          border: 0;
+          background: none;
+          padding: 0;
+          display: flex;
+          align-items: flex-end;
+        }
+        #bars i {
+          width: 100%;
+          min-height: 2px;
+          background: var(--line);
+          border-radius: 2px 2px 0 0;
+        }
+        #bars button:hover i {
+          background: var(--soft);
+        }
+        #bars [aria-pressed="true"] i {
+          background: var(--pink);
+        }
+        .cap {
+          font-size: 13px;
+          color: var(--soft);
+          margin: 4px 0 0;
+        }
+        .seg,
+        .chips {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 6px;
+        }
+        .seg label,
+        .chips label {
+          border: 1px solid var(--line);
+          border-radius: 8px;
+          min-height: 44px;
+          padding: 0 13px;
+          display: flex;
+          align-items: center;
+          position: relative;
+        }
+        .seg input,
+        .chips input {
+          position: absolute;
+          opacity: 0;
+          inset: 0;
+        }
+        .seg label:has(:checked),
+        .chips label:has(:checked) {
+          background: var(--pick);
+          border-color: var(--pick);
+          color: var(--on);
+        }
+        .row {
+          display: grid;
+          grid-template-columns: 5.5em 1fr;
+          align-items: center;
+          min-height: 44px;
+        }
+        input[type="range"] {
+          width: 100%;
+          accent-color: var(--pink);
+        }
+        .chk {
+          display: flex;
+          gap: 10px;
+          align-items: center;
+          min-height: 44px;
+        }
+        .chk input {
+          width: 20px;
+          height: 20px;
+          accent-color: var(--pink);
+          flex: none;
+        }
+        #save {
+          height: 54px;
+          border: 0;
+          border-radius: 8px;
+          background: var(--pink);
+          color: #2b0014;
+          font-weight: 700;
+          font-size: 18px;
+        }
+      
+/* 저장된 기록: 집 위치가 담긴 데이터이므로 지우기 버튼을 파일 상자 바로 아래에 눈에 띄게 둔다. */
+.records {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 8px 8px 12px;
+}
+#lastRecord {
+  margin: 0;
+  font-weight: 600;
+}
+#clear {
+  min-height: 44px;
+  border: 2px solid var(--pink);
+  border-radius: 8px;
+  background: none;
+  padding: 0 14px;
+  font-weight: 700;
+}
+#clear:hover {
+  background: var(--pink);
+  color: #2b0014;
+}
