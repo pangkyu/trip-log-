@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { RATIOS } from "../draw/canvasSize";
+import { browserDevice } from "../guide/detectDevice";
+import { ExportGuide } from "../guide/ExportGuide";
 import { LAYOUT_LABEL, type Layout } from "../draw/draw";
 import { readTimeline } from "../parser/readTimeline";
 import { parseTimeline, type Day, type Mode } from "../parser/timeline-parser";
@@ -49,6 +51,7 @@ export function App() {
   const [status, setStatus] = useState<string>(MSG.intro);
   const [jsonHint, setJsonHint] = useState<string>(MSG.jsonHint);
   const [photoHint, setPhotoHint] = useState<string>(MSG.photoHint);
+  const [device] = useState(browserDevice);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const fontTick = useFontsLoaded();
   const day = days[cur];
@@ -159,6 +162,9 @@ export function App() {
           보내지 않고 이 브라우저 안에서만 처리합니다.
         </p>
       </header>
+
+      {/* 저장된 기록이 없을 때만. 읽는 중에는 숨겨, 다시 온 사용자에게 안내가 비쳤다 사라지지 않게 한다. */}
+      {records.loaded && !records.stored && sample && <ExportGuide device={device} />}
 
       <section id="stage" aria-label="미리보기">
         <StampCanvas
